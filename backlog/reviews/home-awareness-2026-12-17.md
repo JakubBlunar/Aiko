@@ -70,3 +70,38 @@ A changed topic can still get a comment from the latest message itself.
 The test isolates selection, so it doesn't measure competition in a dense
 index. Focused checks covered 200 tests and 45 subtests, including receipt
 edits, owner boundaries and preservation of the prefetched hit.
+
+## 7. Evidence for physical details in shared moments
+
+In `moments` both seeds saved the renovation surprise, retained an
+explicitly reported gate placement, saved nothing when a vague question
+was followed by an unsupported observation, and kept a first duet.
+The initial stricter check lost the surprise when its purpose was
+paraphrased. One final run recovered Mira's direct statement including
+her reason. The other retained just the surprise. No gate or light
+claim survived in either apartment memory. Checked saved SQLite rows,
+not only the raw model proposals.
+
+The 56 focused tests include dropped-clause timestamps and receipts,
+questions, qualifications, spatial direction, explicit imagination and
+inline tags. The scene filter is a conservative English heuristic. It
+can miss novel descriptions and decline valid paraphrases. It does not
+rewrite earlier memories or prevent the speaking model from improvising.
+
+## Combined validation
+
+The final matrix covers 27 fictional scenarios. Attribution (2) and layout
+(3) ran at seed 71. Discovery (2), overview (3), exploration (4), connection
+(9) and moments (4) ran at 71 and 127. That is 49 trials including repeated
+scenarios. Both moment runs finished all four detector calls. Per seed three
+saved a memory and one saved nothing. Trial counts describe exercise of the
+paths, not a model accuracy score.
+
+The affected selection reaches common chat and retrieval modules. A focused
+cross-feature run covering both writers, context selection, grounding, home
+state, tool decisions, conversation turns and shared moments passed 1,241
+tests and 426 subtests with a Starlette deprecation warning. Python lint,
+web type checking and documentation links passed. No live data was used
+for replay. Useful follow-up observations include cases without overlapping
+vocabulary, competition from other memories, and whether Aiko attributes
+physical details correctly in spontaneous conversation.

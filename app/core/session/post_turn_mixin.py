@@ -1394,9 +1394,11 @@ class PostTurnMixin(PostTurnHelpersMixin):
             and bool(getattr(self._settings.agent, "shared_moments_enabled", True))
         ):
             try:
-                from app.core.relationship.shared_moment_extractor import extract_inline_tags
+                from app.core.relationship.shared_moment_extractor import inline_for_exchange
 
-                for candidate in extract_inline_tags(raw_assistant_text):
+                for candidate in inline_for_exchange(
+                    raw_assistant_text, user_text, getattr(self, "user_display_name", None),
+                ):
                     row = moments_store.add_from_candidate(
                         candidate,
                         source_session=self.session_key,

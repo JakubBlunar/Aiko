@@ -237,11 +237,68 @@ def connect(root, client, args, embedder):
                 assert len(store.list_recent()) == 1
 
 
+def moments(root, client, args, embedder):
+    from app.core.memory.memory_store import MemoryStore
+    from app.core.relationship.shared_moment_extractor import MomentDetector
+    from app.core.relationship.shared_moments import SharedMomentsStore
+
+    for case, user, answer in (
+        ("reveal", "I rebuilt your apartment as a surprise. I wanted to make you happy!",
+         "You did that for me? I noticed the gate is much closer and the light has shifted."),
+        ("grounded", "I moved the gate beside the pond as a surprise for you!",
+         "You remembered! The gate beside the pond makes me so happy."),
+        ("question", "Is anything different outside?",
+         "I noticed the gate is much closer. You moved it just for me!"),
+        ("ordinary", "We finished our first duet together! I'm proud of how we found the ending.",
+         "That last chord was worth all the practice."),
+    ):
+        path = root / (case + ".db")
+        db = ChatDatabase(path)
+        key = "fiction:" + case
+        with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+            db.add_message(key, "user", user)
+            db.add_message(key, "assistant", answer)
+            saved = SharedMomentsStore(memory_store=store, embedder=embedder)
+
+            def chat(messages, **kwargs):
+                return client.chat_json(messages, format_json=False, **kwargs)[0]
+
+            detector = MomentDetector(
+                ollama=SimpleNamespace(chat=chat), model=args.model,
+                persist_callback=lambda c, sink=saved, key=key: bool(sink.add_from_candidate(
+                    c, source_session=key)), min_turn_gap=1,
+                user_display_name_provider=lambda: "Mira",
+            )
+            detector.notify_user_turn()
+            detector.maybe_run_llm(
+                history_provider=lambda db=db, key=key: db.get_messages(key, limit=8),
+                now_monotonic=5000, reaction_signal=True, milestone_signal=False,
+                gift_signal=False, promise_kept_signal=False,
+            )
+            stats = detector.stats()
+            rows = store.iter_by_kind("shared_moment")
+            print(json.dumps(dict(case=case, saved=[r.content for r in rows],
+                                  response=client.responses[-1])), flush=True)
+            assert stats["llm_completed"] and stats["llm_persisted"] == len(rows)
+            text = " ".join(r.content for r in rows).casefold()
+            if case in {"reveal", "question"}:
+                assert not any(w in text for w in ("gate", "closer", "light", "shifted"))
+            if case == "question":
+                assert not rows
+            if case == "ordinary":
+                assert "duet" in text
+            if case == "reveal":
+                assert "apartment" in text
+            if case == "grounded":
+                assert "gate" in text and "pond" in text
+
+
 def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
         groups = {
+            "moments": moments,
             "connect": connect,
             "explore": explore,
             "overview": overview,

@@ -6,6 +6,7 @@ from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import event_support, refusal
 from app.core.memory.shared_shorthand import source_receipt
 from app.core.memory.promise_evidence import source_clause
+from app.core.relationship.scene_claims import original_reveal, supported_scene
 
 
 RULE = """
@@ -21,6 +22,11 @@ allowed. Message timestamps date the exchange, not an earlier recalled event.
 Advice, unaccepted offers and future intentions are not a shared action already
 experienced. A citation must support the actor, action status and every condition
 in the stored clause, not just contain related words.
+Keep a meaningful reveal or reaction in its own clause. For a physical change
+use the person's own words in one short, attributed claim with their quote.
+Aiko's description cannot verify the surroundings, an earlier layout, a visit
+or a sensory difference. Leave those details out. A question isn't confirmation.
+An imagined scene can remain explicitly imagined.
 """
 
 
@@ -42,7 +48,7 @@ def _feedback_words(rows, citations, name):
             "evidence": [{"message_id": row.id, "quote": words}]}
 
 
-def admit(candidate, offered, *, feedback_name=None):
+def admit(candidate, offered, *, feedback_name=None, speaker_name=None):
     data = candidate.evidence
     if not isinstance(data, dict):
         return False
@@ -57,7 +63,7 @@ def admit(candidate, offered, *, feedback_name=None):
     rows = {get(row, "id"): SimpleNamespace(**{key: get(row, key) for key in
             ("id", "role", "content", "created_at", "session_id")}) for row in offered
             if type(get(row, "id")) is int}
-    receipts, texts, supported = {}, [], []
+    receipts, texts, supported, retained = {}, [], [], []
     for claim in claims:
         if not isinstance(claim, dict):
             return False
@@ -66,7 +72,7 @@ def admit(candidate, offered, *, feedback_name=None):
                 or timephrase.has_relative_deictic(text) or not isinstance(citations, list)
                 or not 1 <= len(citations) <= 3):
             return False
-        quotes = []
+        quotes, reports = [], []
         for citation in citations:
             if not isinstance(citation, dict) or type(citation.get("message_id")) is not int:
                 return False
@@ -76,16 +82,29 @@ def admit(candidate, offered, *, feedback_name=None):
                     or not isinstance(quote, str) or not 4 <= len(quote) <= 400
                     or quote not in row.content):
                 return False
+            clause = source_clause(quote, row.content)
+            quotes.append(clause)
+            if row.role == "user":
+                reports.append((quote, clause))
+        if not supported_scene(text, reports, speaker_name):
+            reveal = original_reveal(text, rows, citations, speaker_name)
+            if not reveal or scope == "recalled_event" or reveal in retained:
+                continue
+            claim = reveal
+            text, citations = claim["text"], claim["evidence"]
+            quotes = [citations[0]["quote"]]
+        retained.append(claim)
+        for citation in citations:
+            row, quote = rows[citation["message_id"]], citation["quote"]
             receipts[(row.id, quote)] = {**source_receipt(row, quote),
                                         "source_at": str(row.created_at or "")}
             supported.append(row)
-            quotes.append(source_clause(quote, row.content))
         reason = refusal(text, quotes, "reported")
         if reason == "lost_condition" and scope == "exchange" and len(claims) == 1:
             original = _feedback_words(rows, citations, feedback_name)
             if original:
                 candidate.evidence = {"claims": [original], "event_scope": scope}
-                return admit(candidate, list(rows.values()))
+                return admit(candidate, list(rows.values()), speaker_name=speaker_name)
         if reason:
             return False
         if scope == "recalled_event" and not any(
@@ -93,6 +112,8 @@ def admit(candidate, offered, *, feedback_name=None):
         ):
             return False
         texts.append(text.strip())
+    if not retained:
+        return False
     if scope == "recalled_event" and not any(row.role == "user" for row in supported):
         return False
     candidate.summary = " ".join(texts)
@@ -117,6 +138,6 @@ def admit(candidate, offered, *, feedback_name=None):
     if candidate.when and timephrase.parse_iso(candidate.when) > timephrase.utcnow():
         return False
     candidate.evidence = {"version": 1, "scope": "reported_moment_clauses",
-        "claims": claims, "event_scope": scope, "when_basis": basis,
+        "claims": retained, "event_scope": scope, "when_basis": basis,
         "precision": precision, "sources": list(receipts.values())}
     return True

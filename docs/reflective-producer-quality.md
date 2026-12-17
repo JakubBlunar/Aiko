@@ -52,6 +52,14 @@ time does not fill an unknown occurrence date. Day-only timing remains day-only.
 Unknown event dates remain explicitly unknown and cannot trigger anniversaries.
 Shared virtual scenes retain their virtual domain and relational meaning.
 
+The shared moment detector separates a meaningful reveal from surrounding
+physical descriptions. For recognized scene details it checks the wording
+against an affirmative user citation, including the surrounding sentence.
+Assistant prose alone cannot verify a change. A rejected clause contributes
+no sources or timestamp to surviving clauses. Inline moment tags use the
+same check with the current user message. This conservative language check
+can miss paraphrases. Actual home discoveries remain in world state.
+
 `moment_evidence` preserves source quotes, revisions, timestamps, clause scope and
 time basis. Persistence rechecks sources after embedding; downstream source
 checks reject edited/deleted receipts. Differently evidenced moments cannot be

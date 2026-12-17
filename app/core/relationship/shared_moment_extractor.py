@@ -170,6 +170,14 @@ def extract_inline_tags(text: str) -> list[SharedMomentCandidate]:
     return candidates
 
 
+def inline_for_exchange(text, user_text, speaker_name):
+    """Uncited moment tags may use the person's statement on this turn only."""
+    from app.core.relationship.scene_claims import supported_scene
+
+    return [c for c in extract_inline_tags(text)
+            if supported_scene(c.summary, [(user_text, user_text)], speaker_name)]
+
+
 def strip_inline_tags(text: str) -> str:
     """Remove every ``[[moment:vibe:summary]]`` from text. Used by the
     response stripper so tags never reach the user-visible transcript.
@@ -611,8 +619,9 @@ class MomentDetector:
             return None
         from app.core.relationship.moment_evidence import admit
 
-        name = resolve_user_name(self._user_display_name_provider) if feedback_signal else None
-        if not admit(candidate, offered, feedback_name=name):
+        name = resolve_user_name(self._user_display_name_provider)
+        if not admit(candidate, offered, feedback_name=name if feedback_signal else None,
+                     speaker_name=name):
             self._stats["llm_returned_null"] += 1
             return None
         if self._persist is not None:
