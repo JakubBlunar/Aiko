@@ -114,6 +114,14 @@ def _identifier_scope(question, messages):
 
 
 def _scope(question, concepts, messages, recalled):
+    if (re.search(r"\bwhen (?:did you |you )(?:first )?(?:notice|discover|see|visit)\w*\b",
+                  question, re.I) and "?" in question and messages
+            and messages[0].get("role") == "system"
+            and re.search(r"Your own recorded discoveries|No first discovery recorded here",
+                          messages[0].get("content", ""))):
+        return ("They're asking for a date. Give only the recorded discovery date in one "
+                "short sentence. Without one, simply say you don't remember when. No "
+                "scene, backstory or claim that a discovery just happened.")
     if focus := _identifier_scope(question, messages):
         return focus
     if practical_feature(question):

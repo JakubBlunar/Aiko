@@ -172,7 +172,10 @@ def test_first_visit_belongs_to_aiko_and_survives_reload(home):
 
 
 def test_existing_kitchen_action_discovers_change_once(home):
+    from app.core.world.home_awareness import discoveries
+
     home.ensure_home_kitchen(renovation=True)
+    assert not discoveries(home.list_items(), "kitchen")
     row = options(home, "prepare_drink")[0]
     with pytest.raises(ValueError):
         home.perform_home_action(row["token"], from_chat_tool=True)
@@ -182,8 +185,13 @@ def test_existing_kitchen_action_discovers_change_once(home):
     assert execute(home, row)["already_applied"]
     assert not options(home, "explore_kitchen")
     assert "discovery" not in execute(home, options(home, "wipe_counter")[0])
+    home._reload_mirror()
+    event, = discoveries(home.list_items(), "What did you notice above the sink?")
+    assert event.area == "Kitchen" and event.noticed >= event.installed
+    assert not discoveries(home.list_items(), "What did you notice about the weather?")
     home.seed_default(force=True)
     home.reset_home_life()
+    assert not discoveries(home.list_items(), "kitchen")
     assert not options(home, "explore_kitchen")
 
 

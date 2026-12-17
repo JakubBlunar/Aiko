@@ -1,12 +1,74 @@
 """Small read-only views of the home. Rendering is never a visit."""
 import re
+from dataclasses import dataclass
+from datetime import datetime
 
+from app.core.infra import timephrase
 from app.core.world import kitchen, rooms
 from app.core.world.scene import ORIGIN_BUILTIN
 
 
 def mentions(text, name):
     return bool(name and re.search(r"\b" + re.escape(name) + r"\b", text, re.I))
+
+
+@dataclass(frozen=True)
+class Change:
+    area: str
+    detail: str
+    installed: datetime
+    noticed: datetime | None
+    location_id: int
+
+
+def changes(items):
+    """The household anchors survive restarts, journal rotation and unrelated activity."""
+    now = timephrase.utcnow()
+    for item in items:
+        if item.given_by != "household" or item.location_id != item.home_location_id:
+            continue
+        if item.slug == "kitchen_sink":
+            state = item.state.get("home_kitchen")
+            label, detail = "Kitchen", kitchen.DISCOVERY.removeprefix("noticed ")
+        else:
+            state = item.state.get("home_area")
+            if not isinstance(state, dict) or state.get("slug") not in rooms.ROOMS:
+                continue
+            label, detail = state["label"], state["description"]
+        if not isinstance(state, dict) or not state.get("renovation"):
+            continue
+        installed = timephrase.parse_iso(state.get("installed_at"))
+        noticed = timephrase.parse_iso(state.get("noticed_at"))
+        if not installed or installed > now or (state.get("noticed_at") and (
+                not noticed or not installed <= noticed <= now)):
+            continue
+        yield Change(label, detail, installed, noticed, item.location_id)
+
+
+def discoveries(items, query):
+    """Read the actual notice separately from whichever activity first brought her there."""
+    events = list(changes(items))
+    named = [event for event in events if mentions(query, event.area)]
+    if named:
+        return [event for event in named if event.noticed][:2]
+    words = set(re.findall(r"[a-z]{4,}", query.casefold())) - {
+        "your", "when", "what", "with", "have", "that", "were", "from", "noticed", "above",
+        "this", "there", "some", "space", "about", "small", "wide", "open",
+    }
+    found = []
+    for event in events:
+        if not event.noticed:
+            continue
+        overlap = words.intersection(re.findall(r"[a-z]+", event.detail.casefold()))
+        if len(overlap) >= 2 or overlap.intersection({"windowsill", "sink"}):
+            found.append((len(overlap), event))
+    found.sort(key=lambda hit: (hit[0], hit[1].noticed), reverse=True)
+    return [hit[1] for hit in found[:2]]
+
+
+def remembered(event):
+    date = event.noticed.astimezone().strftime("%Y-%m-%d")
+    return f"{event.area} — you noticed {event.detail} on {date}."
 
 
 def layout(items, location, text, *, compact=False):
@@ -29,6 +91,18 @@ def layout(items, location, text, *, compact=False):
     if requested and requested != location.id:
         if other := describe(requested):
             lines.append("Elsewhere at home: " + other)
+    if re.search(r"\b(?:remember|noticed?|discover(?:ed)?|recall|first|before|changed)\b",
+                 text, re.I):
+        events = discoveries(items, text)
+        if events:
+            lines.append("Your own recorded discoveries (you can remember these directly):")
+            lines.extend(remembered(event) for event in events)
+            lines.append("Only the date and feature are established. Leave the scene open.")
+        elif requested and re.search(
+                r"\b(?:you (?:first )?(?:noticed?|discover(?:ed)?|saw|see|visit(?:ed)?)|"
+                r"your first (?:visit|look))\b", text, re.I):
+            lines.append("No first discovery recorded here. Knowing the layout doesn't mean "
+                         "you remember seeing it. Say you don't recall when. Don't invent a visit.")
     return "\n".join(filter(None, lines))
 
 

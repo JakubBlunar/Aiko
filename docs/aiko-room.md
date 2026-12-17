@@ -422,6 +422,11 @@ one other area at home. Named surfaces report their actual contents.
 The compact kitchen view omits unplaced supplies. Reading a layout
 doesn't move Aiko or mark a room explored. Away scenes omit home layouts.
 
+Questions about a previous discovery can retrieve up to two dated
+observations from installed fixtures, independently of the idle activity
+or journal that recorded the first visit. A home reset removes this view.
+Only recorded visits, never installation times, establish a discovery.
+
 The built-in kitchen keeps the original `kitchenette` ID and slug so
 existing locations, drink supplies, harvests and room links survive.
 Startup adds a sink and fitted cupboard in place. Custom room labels,

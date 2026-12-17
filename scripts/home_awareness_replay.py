@@ -81,11 +81,35 @@ def layout(root, client, args, embedder):
                 assert "windowsill" not in system and "side table" not in system
 
 
+def discovery(root, client, args, embedder):
+    from datetime import timedelta
+    from app.core.infra import timephrase
+
+    for visited in (True, False):
+        name = "visit" if visited else "pending"
+        with apartment(root, name) as (_, world):
+            if visited:
+                row = next(r for r in world.available_home_actions()["actions"]
+                           if r["action"] == "sit_at_table")
+                assert world.perform_home_action(row["token"], autonomous=True)["discovery"]
+                world.set_state(location_id=world.get_location("desk").id)
+        path = root / (name + ".db")
+        db = ChatDatabase(path)
+        future = timephrase.utcnow() + timedelta(days=4)
+        with (closing(db._get_conn()), closing(WorldStore(path)) as world,
+              timephrase.scoped_now(lambda future=future: future)):
+            question = "Do you remember when you first noticed the kitchen window?"
+            system, _ = reply(root, client, args, db, world, question)
+            assert ("you noticed the renovated kitchen" in system) == visited
+            assert ("No first discovery" in system) != visited
+
+
 def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
         groups = {
+            "discovery": discovery,
             "layout": layout,
             "attribution": attribution,
         }

@@ -19,3 +19,12 @@ supplied the reading corner and a poem request got only the local studio.
 The first trial placed unassigned pots on the sill. Omitting supplies from
 the compact view left the sill correctly clear. Final prompts ranged from
 1,186 to 1,190 tokens in this small synthetic persona.
+
+## 3. Dated discoveries
+
+In `discovery` a kitchen visit was first recorded through a different
+action, then the store was closed and reopened four days later. The first
+trial invented a backstory on the unvisited control. After narrowing
+date questions, seeds 71 and 127 gave November 22 in both visited cases
+and left both unvisited dates open. This uses the fixture's original
+notice even without a pursuit note or active conversation history.
