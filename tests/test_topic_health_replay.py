@@ -55,3 +55,38 @@ def test_partial_draft_or_expiry_during_embedding_cannot_replace_a_summary(tmp_p
         assert not worker._write_digest(cluster, clean["text"], None, sources=sources,
                                         summary_receipt=clean)
         assert embed.call_count == 2
+
+
+def test_repeated_bad_drafts_back_off_across_restart_and_new_evidence_resets(tmp_path):
+    from unittest.mock import patch
+    from app.core.conversation.topic_digest_worker import TopicDigestWorker
+
+    client = _FakeOllama("Mira painted a moth on the lantern.")
+    now = timephrase.utcnow()
+    with history(tmp_path / "retry.db", client, "fake") as (worker, cluster, store, kwargs):
+        for count, intervals in enumerate((1, 2, 4, 8, 8), 1):
+            worker = TopicDigestWorker(**kwargs, clock=lambda now=now: now)
+            with patch.object(client, "chat_stream", return_value=iter(['{"claims":'])):
+                result = worker.run()
+            assert result["failures"] == {"incomplete_json": 1}
+            cache = worker._read_cache(cluster.representative_id)
+            assert cache["retry_count"] == count
+            assert cache["retry_reason"] == "incomplete_json"
+            deadline = now + timedelta(seconds=worker.interval_seconds * intervals)
+            assert timephrase.parse_iso(cache["retry_at"]) == deadline
+            assert not worker.run()["failures"] and not client.calls
+            if count < 5:
+                now = deadline
+        store.update(cluster.member_ids[-1], content="Mira used the lantern at dusk.")
+        assert worker.run()["written"] == 1
+        assert "retry_count" not in worker._read_cache(cluster.representative_id)
+
+
+def test_refused_claim_and_empty_result_are_different(tmp_path):
+    from unittest.mock import patch
+
+    client = _FakeOllama()
+    for i, (raw, expected) in enumerate((("", "empty"), ('{"claims":[]}', "rejected_claims"))):
+        with history(tmp_path / f"{i}.db", client, "fake") as (worker, _, _, _):
+            with patch.object(client, "chat_stream", return_value=iter([raw])):
+                assert worker.run()["failures"] == {expected: 1}

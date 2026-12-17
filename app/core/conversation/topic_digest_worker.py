@@ -46,6 +46,7 @@ otherwise.
 """
 from __future__ import annotations
 
+from collections import Counter
 import json
 import logging
 import re
@@ -205,6 +206,8 @@ class TopicDigestWorker:
         # RAG retriever through an injected provider. Warm-loaded from kv.
         self.cluster_digest_map: dict[int, int] = self._load_map()
         self._retry_after: dict[int, datetime] = {}
+        self.last_run_counts = {}
+        self._failure = ""
 
     # ── IdleWorker protocol ───────────────────────────────────────────
 
@@ -292,6 +295,8 @@ class TopicDigestWorker:
         pending_ids: set[int] = set()
         now = self._clock()
         reused = 0
+        thin = 0
+        failures = Counter()
         unusable = set()
         todo: list[Any] = []
         for cluster in dense:
@@ -300,6 +305,7 @@ class TopicDigestWorker:
             sources = self._sources(cluster)
             if sources.member_count < min_size:
                 # Dense history can have too little usable evidence for a summary.
+                thin += 1
                 retry_after[cid] = now + timedelta(seconds=self.interval_seconds)
                 continue
             cached = self._read_cache(rep)
@@ -335,26 +341,39 @@ class TopicDigestWorker:
             if retry is None and int(cluster.cluster_id) in unusable:
                 todo.insert(0, todo.pop(index))
                 break
-        pending = len(todo) + len(retry_after)
+        pending = len(todo) + len(retry_after) - thin
         written = 0
         repaired = 0
         for _, cluster, existing_id, sources in todo[:max_per_run]:
             if self._cancel_event.is_set():
                 break
+            self._failure = "rejected_claims"
             draft = self._call_llm(sources)
             if self._cancel_event.is_set():
                 break
             mem_id = None
+            if draft:
+                self._failure = "relative_time"
             if draft and not timephrase.has_relative_deictic(draft["text"]):
                 if self._sources(cluster).fingerprint != sources.fingerprint:
+                    failures["inputs_changed"] += 1
                     continue
                 mem_id = self._write_digest(cluster, draft["text"], existing_id,
                                             sources=sources, summary_receipt=draft)
             if mem_id is None:
                 rep = int(cluster.representative_id)
-                retry_at = self._clock() + timedelta(seconds=self.interval_seconds)
+                if self._cancel_event.is_set():
+                    break
                 cached = self._read_cache(rep)
-                cached.update(retry_fingerprint=sources.fingerprint, retry_at=retry_at.isoformat())
+                previous = cached.get("retry_count")
+                if (cached.get("retry_fingerprint") != sources.fingerprint
+                        or type(previous) is not int or previous < 0):
+                    previous = 0
+                failures[self._failure] += 1
+                delay = self.interval_seconds * 2 ** min(previous, 3)
+                retry_at = self._clock() + timedelta(seconds=delay)
+                cached.update(retry_fingerprint=sources.fingerprint, retry_at=retry_at.isoformat(),
+                              retry_count=previous + 1, retry_reason=self._failure)
                 self._save_cache_record(rep, cached)
                 retry_after[int(cluster.cluster_id)] = retry_at
                 continue
@@ -379,25 +398,29 @@ class TopicDigestWorker:
 
         if todo or reused:
             log.info(
-                "topic_digest run done: dense=%d written=%d reused=%d pending=%d cooling=%d",
+                "topic_digest run done: dense=%d written=%d reused=%d pending=%d cooling=%d "
+                "thin=%d failures=%s",
                 len(dense),
                 written,
                 reused,
                 pending - written,
-                len(retry_after),
+                len(retry_after) - thin, thin, dict(failures),
             )
-        return {
+        self.last_run_counts = {
             "checked": len(clusters),
             "dense": len(dense),
+            "insufficient": thin,
+            "failures": dict(failures),
             "written": written,
             "reused": reused,
             "unusable": len(unusable),
             "repaired": repaired,
             "pending": pending - written,
-            "cooling_down": len(retry_after),
+            "cooling_down": len(retry_after) - thin,
             "mapped": len(new_map),
             "reaped": reaped,
         }
+        return dict(self.last_run_counts)
 
     def _reap_orphans(self, *, protected: set[int]) -> int:
         """Delete ``topic_digest`` rows not tied to a live cluster.
@@ -549,17 +572,21 @@ class TopicDigestWorker:
             "input_member_count": sources.member_count,
             "summary_claims": summary_receipt,
         }
+        self._failure = "unrecallable"
         if not draft_recallable(digest_text, metadata, self._memory_store, self._clock()):
             return None
         try:
             embedding = self._embedder.embed(digest_text)
         except Exception:
+            self._failure = "embedding"
             log.warning("topic_digest embed failed", exc_info=True)
             return None
         if (self._cancel_event.is_set()
                 or self._sources(cluster).fingerprint != sources.fingerprint
                 or not draft_recallable(digest_text, metadata, self._memory_store, self._clock())):
+            self._failure = "inputs_changed"
             return None
+        self._failure = "storage"
         # Refresh the existing row in place when we have one (keeps the same
         # memory id so the cluster→digest map and Memory-tab row are stable);
         # otherwise insert a fresh long_term row, skipping dedupe (a digest
@@ -678,12 +705,23 @@ class TopicDigestWorker:
             for chunk in stream:
                 chunks.append(chunk)
         except Exception:
+            self._failure = "transport"
             log.warning("topic_digest chat_stream raised", exc_info=True)
             return ""
         if self._cancel_event.is_set():
             return ""
         raw = "".join(chunks).strip()
         digest = parse_claims(raw, sources.rows, self._clock())
+        if not digest:
+            if not raw:
+                self._failure = "empty"
+            elif getattr(getattr(self._ollama, "last_usage", None),
+                         "done_reason", "") == "length":
+                self._failure = "truncated"
+            elif not raw.endswith("}"):
+                self._failure = "incomplete_json"
+            else:
+                self._failure = "rejected_claims"
         log.debug(
             "topic_digest generated: chars=%d llm_ms=%.0f",
             len(digest["text"]) if digest else 0,

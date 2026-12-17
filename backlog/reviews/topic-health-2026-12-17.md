@@ -28,3 +28,12 @@ embedding. 138 tests and 22 subtests passed.
 At seed 71 an expired cached receipt was regenerated under its existing ID
 and reused on the next run. The two-topic restart replay repaired one row
 per pass with one slot, preserving the waiting row. 139 tests and 22 subtests passed.
+
+
+## 4. Retry diagnosis
+
+Replayed empty output, incomplete JSON and a rejected claim set separately.
+Across five restarts an identical failed input waited 1, 2, 4, 8 and 8
+intervals. A source change restored eligibility. 141 tests and 22 subtests
+passed. Old counters lacked causes, so individual historical refusals
+cannot be classified retrospectively.
