@@ -412,6 +412,14 @@ With a fresh packing-list change, all four revisions at both 71 and
 both actions in order via concept recall three simulated days later.
 The same histories repeated. Implicit changes and ordinary use remain open.
 
+**17 Dec, additions.** Both original choir notes survived but the tool
+returned only the piano. A verified neighboring preference can now carry
+the lyrics too, without a replacement link. With a recurring packing
+practice control the same replay returned two separate requests in
+order in both activities at both seeds. A one-off packing instruction
+at 127 yielded no notes and a correct reply through chat search.
+This keeps temporary tasks optional for the collector. No live evaluation.
+
 **28 Oct: partial implementation.** Bounded recall now carries source IDs/revisions, authority,
 timestamps, applicability, support coverage and validity; grounded hunches receive a compact
 basis and unresolved point. The excerpt/full-depth caps are 1 and 16 respectively. These

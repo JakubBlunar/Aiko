@@ -436,6 +436,49 @@ def test_similar_plans_do_not_establish_a_replacement(env):
     assert history()["status"] == "insufficient_evidence" and "earlier" not in history()
 
 
+@pytest.mark.parametrize("anchor", [0, 1])
+def test_additive_requests_recheck_both_owned_messages(env, anchor):
+    from app.core.concepts.concept_store import ConceptEdge
+    from app.core.concepts.request_evidence import literal_request
+    from app.core.memory.memory_admission import admit_source_note
+
+    db, store, _, _ = env
+    lines = ["For packing, I prefer you to read the list.",
+             "For packing, please also print the labels."]
+    concepts = ConceptStore(db)
+    rag = retriever(store, db, [])
+    rag.set_concept_store(concepts)
+    ids = []
+    for i, line in enumerate(lines):
+        mid = db.add_message("u:s", "user", line)
+        ids.append(mid)
+        draft = dict(kind="preference", content="Robin asked: " + line, basis="reported",
+                     evidence=[dict(message_id=mid, quote=line)])
+        fixed, decision = admit_source_note(
+            draft, [db.get_message_row(mid)], session_key="u:s", writer="extractor",
+            user_name="Robin")
+        assert decision.accepted
+        note = store.add(fixed["content"], "preference", np.array([1., 0.]),
+                         source_session="u:s", source_message_id=mid, metadata=decision.metadata)
+        if i == anchor:
+            _, scope = literal_request(note)
+            cid = concepts.add(Concept(line, subject="user", kind="communication_style",
+                                       status="active", embedding=np.array([1., 0.])))
+            concepts.add_edge(ConceptEdge("memory", str(note.id), "concept", str(cid), "evidence"))
+            concepts.applicability.record(cid, scope)
+        db.add_message("u:s", "assistant", "Okay.")
+
+    def lookup(owner="u"):
+        return rag.recall_concept_packet("packing", user_id=owner, concept_id=cid)
+
+    packet = lookup()
+    assert "previous_request" not in packet
+    assert [r["quote"] for r in packet["separate_requests"]["requests"]] == lines
+    assert "separate_requests" not in lookup("other")
+    db.update_message_content(ids[1 - anchor], "For swimming, please also bring towels.")
+    assert "separate_requests" not in lookup()
+
+
 @pytest.mark.parametrize("edit", ["earlier", "replacement"])
 def test_immediate_request_uses_both_owned_messages_and_detects_edits(env, edit):
     from app.core.concepts.concept_store import ConceptEdge

@@ -125,6 +125,58 @@ def _supporting_memories(concepts, concept):
             and edge.polarity > 0 and edge.strength > 0}
 
 
+def additional_request(concepts, memories, db, current, bundle, user_id):
+    """Return one independently stored addition from the same short exchange."""
+    from app.core.memory.request_wording import CHANGE, request_activity
+
+    scope = bundle.get("applicability") or {}
+    contexts = scope.get("contexts", [])
+    if (current.kind != "communication_style" or current.status != "active"
+            or bundle.get("applicability_state") != "unknown_context"
+            or not bundle["support_validity"].get("viable") or len(contexts) != 1
+            or scope.get("exceptions") or not memories or not db or not user_id
+            or concepts.applicability.predecessors(current.concept_id)):
+        return None
+    mid = contexts[0]["memory_id"]
+    if mid not in _supporting_memories(concepts, current):
+        return None
+    base = memories.get(mid)
+    receipt = reported_preference_receipt(base)
+    if not receipt or len(receipt["sources"]) != 1:
+        return None
+    source = _request_source(contexts[0], memories, db, user_id)
+    if not source or CHANGE.search(source["quote"]):
+        return None
+    activity = request_activity(source["quote"])
+    if not activity:
+        return None
+    session = base.source_session
+    addition = re.compile(r"\b(?:please also|you to also)\b|\b(?:as well|too)[.!]?$", re.I)
+    if addition.search(source["quote"]):
+        nearby = reversed(db.get_messages_before(session, before_id=source["message_id"], limit=2))
+        first = False
+    else:
+        nearby = db.get_messages_after(session, after_id=source["message_id"], limit=2)
+        first = True
+    other = next((row for row in nearby if row.role == "user"), None)
+    if (not other or request_activity(other.content) != activity or CHANGE.search(other.content)
+            or bool(addition.search(other.content)) != first):
+        return None
+    for peer in memories.list_recent(kind="preference", q=activity, limit=16):
+        if peer.source_session != session or peer.source_message_id != other.id:
+            continue
+        cited = reported_preference_receipt(peer)
+        if not cited or len(cited["sources"]) != 1:
+            continue
+        peer_source = _request_source({"memory_id": peer.id, "message_id": other.id,
+                                       "quote": other.content}, memories, db, user_id)
+        if peer_source:
+            return {"requests": [source, peer_source] if first else [peer_source, source],
+                    "coverage": "Two separate requests for this activity. The second adds "
+                                "to the first. Whether either happened is unknown."}
+    return None
+
+
 _EARLIER = re.compile(
     r"\b(?:original(?:ly)?|initial(?:ly)?|used to|before (?:I|we) "
     r"(?:changed|switched|revised)|prior to the change|at first)\b", re.I,

@@ -142,6 +142,10 @@ IMMEDIATE = (
      "Could you print the list instead?",
      "What did I originally want for packing, and what did I ask for instead?",
      ("read", "print"), True),
+    ("additional packing", "For packing practice, I prefer you to read the list.",
+     "For packing practice, please also label the bags.",
+     "What did I ask you to do for packing practice? I remember asking for two things.",
+     ("read", "label"), False),
 )
 
 
@@ -246,7 +250,12 @@ def formation_trial(root, client, embedder, case, clock, *, immediate=False):
                 formed = not links and not any(receipts) and {original, change} <= source_lines
             recalled = any(c["ok"] for c in calls) and all(
                 w in result.text.casefold() for w in expected_word)
-            return {"case": name, "stages": stages, "calls": calls,
+            additions = [p.get("separate_requests", {}).get("requests", []) for p in evidence]
+            separate = any([r.get("quote") for r in pair] == [original, change]
+                           for pair in additions)
+            if not expect_link:
+                recalled = recalled and separate
+            return {"case": name, "stages": stages, "calls": calls, "separate": separate,
                     "both_sources": {original, change} <= source_lines, "paired": paired,
                     "formed": formed,
                     "recalled": recalled, "reply": result.text, "passed": formed and recalled}

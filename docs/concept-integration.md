@@ -679,7 +679,14 @@ complete the pair. The synthesizer can learn the revised instruction, and
 concept recall can quote what the user originally wanted and what they asked
 for instead. Both receipts refer to the same memory and can be verified
 independently against the transcript. A question that introduces another plan,
-a different activity, or an additive request leaves this link unset. When a
+a different activity, or an additive request leaves this link unset.
+
+For two adjacent requests that explicitly add to each other, the tool
+can return `separate_requests` alongside a single concept. Both need
+independently stored preferences, one activity, the same owner and chat,
+and matching messages. The second can be among the 16 most recent
+preferences matching the activity. This is historical evidence of two
+requests. It establishes neither completion nor a new standing rule. When a
 concept lookup finds no match, its result tells Aiko she can search the
 original messages with ordinary recall.
 
