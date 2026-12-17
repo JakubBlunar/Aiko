@@ -1071,7 +1071,10 @@ CUE_POLICIES: dict[str, CuePolicy] = {
             block="curiosity_seeds_block",
             essential_handling=(
                 "Let their new story lead. Bring up a curiosity only if it adds something "
-                "and its premise still holds. Leave answered questions alone."
+                "and its premise still holds. Leave answered questions alone. "
+                "A report about someone else puts neither of you in the scene. "
+                "If asking, use their description and ask directly for one missing "
+                "detail. Leave possible answers out."
             ),
         ),
     )

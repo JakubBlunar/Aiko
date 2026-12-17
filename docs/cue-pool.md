@@ -378,6 +378,13 @@ involvement and opinions available.
 The worker can restore the capital letter at the start of a quoted
 sentence. It saves the source wording.
 
+For a generated conversation question, both the quiet cue and a want
+derived from it identify the earlier summary and keep the possible
+question. The worker's explanation of why the question might be useful
+stays in the pool for review. It can contain speculation. Guidance on
+checking the question's premise travels with the cue even when there is
+only room for the short handling note.
+
 Pending curiosity seeds can settle before Aiko sees them. A seed with an
 explicit question checks a speaker's statement for an answer about the
 referent and the requested property. A volunteered answer can settle it on

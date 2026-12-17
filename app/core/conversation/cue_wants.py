@@ -11,12 +11,14 @@ def forward_text(row):
 
 
 def seed_direction(row, session=None):
-    from app.core.proactive.cue_quality import draft_contrast_text
+    from app.core.proactive.cue_quality import (
+        draft_contrast_text, seed_motivation, seed_origin_label,
+    )
     from app.core.proactive.curiosity_progress import remaining
 
     text = row.payload.get("prompt_text") or row.text or row.subject
     why = row.payload.get("why")
-    value = (row.payload.get("quality") or {}).get("useful_because")
+    value = seed_motivation(row.payload)
     suffix = f"\nWhat it could add: {value}" if isinstance(value, str) and value else ""
     contrast = draft_contrast_text(row.payload)
     if contrast:
@@ -25,7 +27,8 @@ def seed_direction(row, session=None):
                 "different story to tell, let their own details lead."), "share"
     if direction := remaining(row, session):
         return direction, "ask"
-    connection = f"\nConnection: {why}" if isinstance(why, str) and why else ""
+    connection = (f"\n{seed_origin_label(row.payload)}: {why}"
+                  if isinstance(why, str) and why else "")
     return str(text) + connection + suffix, "ask"
 
 

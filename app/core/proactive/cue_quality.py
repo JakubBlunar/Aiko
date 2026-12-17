@@ -15,6 +15,16 @@ def draft_contrast_text(payload: dict) -> str:
     return ""
 
 
+def seed_motivation(payload):
+    """Keep the worker's conjecture out of a question anchored to a quoted report."""
+    quality = payload.get("quality") or {}
+    if (payload.get("source") == "llm" and quality.get("version") == 1
+            and quality.get("inspiration") == "conversation" and payload.get("why")
+            and payload.get("prompt_text")):
+        return ""
+    return quality.get("useful_because")
+
+
 def seed_origin_label(payload):
     """Only conversation seeds have a worker-verified quote from the summary."""
     quality = payload.get("quality")

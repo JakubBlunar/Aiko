@@ -79,12 +79,27 @@ class _Base(unittest.TestCase):
 
 
 class RenderBlockTests(_Base):
+    def test_worker_theory_stays_private_on_both_question_paths(self):
+        from app.core.conversation.cue_wants import seed_direction
+
+        payload = {"why": "Lee mentioned Jo's event", "prompt_text": "Where is Jo's event?",
+                   "source": "llm", "quality": {"version": 1, "inspiration": "conversation",
+                                                "useful_because": "Picture the concert hall."}}
+        cue = self._seed("Jo's event", payload=payload)
+        row = self.store.get(cue)
+        for out in (self._render(_Fixture(self.store)), seed_direction(row)[0]):
+            self.assertIn("Earlier conversation summary: Lee mentioned Jo's event", out)
+            self.assertIn(payload["prompt_text"], out)
+            self.assertNotIn("concert hall", out)
+        self.assertIn("concert hall", self.store.get(cue).payload["quality"]["useful_because"])
+
     def test_summary_is_identified_without_upgrading_it_to_a_firsthand_account(self):
         self._seed("faded letters", payload={"why": "Lee described the old placard",
                    "source": "llm", "quality": {"version": 1, "inspiration": "conversation",
                                                 "useful_because": "explore possible causes"}})
         out = self._render(_Fixture(self.store))
         self.assertIn("Earlier conversation summary: Lee described the old placard", out)
+        self.assertIn("explore possible causes", out)
 
     def test_seed_pair_stays_available_until_its_handling_fits(self) -> None:
         fixture = _Fixture(self.store)
@@ -109,6 +124,7 @@ class RenderBlockTests(_Base):
                                  (subject, telemetry.surfacing_trace[-1]["claims"],
                                   telemetry.provider_outcomes.get("curiosity_seeds")))
             self.assertEqual("Let their new story lead" in telemetry.system_prompt, included)
+            self.assertEqual("Leave possible answers out" in telemetry.system_prompt, included)
             self.assertEqual([self.store.get(cue_id).surfaced_count for cue_id in ids], counts)
             if not included:
                 self.assertEqual(telemetry.surfacing_trace[-1]["declines"]["curiosity_seeds_block"],

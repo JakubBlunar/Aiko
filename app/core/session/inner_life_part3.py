@@ -1424,7 +1424,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             return ""
         from app.core.goals.goal_conversation import curiosity_box_context
         from app.core.proactive.cue_quality import (
-            draft_contrast_text, seed_origin_label, seed_usable,
+            draft_contrast_text, seed_motivation, seed_origin_label, seed_usable,
         )
         from app.core.session.surfacing_attempt import current_attempt
 
@@ -1445,7 +1445,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             line = f"- {topic}"
             question = row.payload.get("prompt_text")
             why = row.payload.get("why")
-            value = row.payload.get("quality", {}).get("useful_because")
+            value = seed_motivation(row.payload)
             contrast = draft_contrast_text(row.payload)
             from app.core.proactive.curiosity_progress import remaining
 

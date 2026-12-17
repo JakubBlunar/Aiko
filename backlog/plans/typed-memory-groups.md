@@ -792,3 +792,25 @@ things for granted, including pastries at a bakery opening or an
 interview already having happened. A real quote anchors the topic
 only. Keep the more general premise check open. Worker, subject and
 connection tests passed (55 tests and three subtests).
+
+
+### The spoken question
+
+`PREMISE_TRIAL=chat` and `PREMISE_TRIAL=compact` run a controlled
+venue question through the ordinary prompt assembler and TurnRunner
+with a fictional persona, the shipped handling notes and a test cue
+provider. The seed is supplied and the speaker invites curiosity.
+This tests wording, not spontaneous timing or worker selection.
+
+The worker's private rationale no longer rides with a quoted question
+on either the cue or want path. It stays available for inspection.
+At seed 71, local Qwen 3.5 9B and DeepSeek V4 Pro 9B Q6K each ran
+six fictional histories at both 5,000 and 450 handling characters.
+All 24 included the cue with the expected handling. DeepSeek asked
+what kind of opening it was in the short version, and used the tap
+solo when supplied. Qwen still suggested singing or acting for a
+bare audition, sometimes included the speaker in preparations,
+and once suggested a clock time for an interview with only a weekday.
+DeepSeek also assumed a prior recording. Keep conversational wording
+open. These trials establish cleaner inputs, not reliable restraint
+in the generated answer.
