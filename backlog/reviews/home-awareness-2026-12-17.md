@@ -105,3 +105,23 @@ web type checking and documentation links passed. No live data was used
 for replay. Useful follow-up observations include cases without overlapping
 vocabulary, competition from other memories, and whether Aiko attributes
 physical details correctly in spontaneous conversation.
+
+## Paraphrased news
+
+Run `python -m scripts.personal_connection_replay` with the same model
+and seeds 71 and 127. Use AIKO_REPLAY_GROUP=paraphrase for six calibration
+pairs and fresh for three held-out pairs. The optional marker and the
+original quote reached the assembled turn on 4/6 and 3/3 positives per
+seed. No markers on the nine nearby negatives at either seed. The alarm
+control followed a discussion of night photos. Repeated seeds check reply
+variation rather than adding new retrieval examples. These runs used the
+empty index to isolate the new candidate. The original nine connection
+cases passed at 71 too.
+
+The conservative floor misses translating a sign with a phone and four-hand
+music. A lower floor would also let in birdseed for a photography wish.
+One answer mentioned duets even without the marker, so a plausible reply
+alone cannot establish retrieval. Replies sometimes extended an interest
+into a long wait or an intention to improve. The message indexer can share
+the exact message embedding. A cold mixed-history turn may need one extra
+embedding. No model is asked to decide whether to share a connection.

@@ -77,3 +77,57 @@ def test_inactive_or_unverified_is_ineligible(host):
                 replace(memory, metadata={**memory.metadata, "promise_status": "fulfilled"}),
                 replace(memory, metadata={**memory.metadata, "superseded_by": 28})):
         assert not statement(row, host._memory_store, host._chat_db, "fiction")
+
+
+def test_paraphrase_reuses_current_vector_and_preserves_receipt(host):
+    memory = earlier(host, "I love watching the stars through a telescope.")
+    text = "I got you a scope for observing the night sky."
+    hits = connect(host, RagRetriever, text, "fiction:later", [], embedding=memory.embedding)
+    assert len(hits) == 1 and hits[0].connection_owner == "fiction"
+    assert host._chat_db.update_message_content(memory.source_message_id, "I changed my mind.")
+    assert not connect(host, RagRetriever, text, "fiction:later", [], embedding=memory.embedding)
+
+
+@pytest.mark.parametrize("query", [np.zeros(8), np.ones(7), np.eye(8)[0], np.full(8, np.nan)])
+def test_unreliable_or_weak_vectors_cannot_suggest_a_connection(host, query):
+    earlier(host)
+    assert not connect(host, RagRetriever, "I got you a blue drawing case.",
+                       "fiction:later", [], embedding=query)
+
+
+def test_contextual_query_does_not_leak_into_current_turn(host):
+    from unittest.mock import Mock
+
+    memory = earlier(host)
+    host._embedder = Mock()
+    host._embedder.embed.return_value = np.eye(8)[0]
+    original = RagRetriever._memory_to_hit(memory, score=.91)
+    text = "I got you a telescope for the night sky."
+    assert related(host, text, [original]) == [original]
+    assert not original.connection_owner
+    host._embedder.embed.assert_called_once_with(text)
+    host._embedder.embed.side_effect = TimeoutError
+    assert not related(host, text)
+
+
+def test_only_eligible_news_needs_semantic_matching(host):
+    from unittest.mock import Mock
+
+    host._embedder = Mock()
+    assert not related(host, "I got you a blue drawing case.")
+    earlier(host)
+    for text in ("Just thinking about drawing.", "I could give you a blue drawing case.",
+                 "I got her a gift for a friend.", "I got a case. Anyway, let's eat.",
+                 "You can no longer sketch with the blue pen."):
+        assert not related(host, text)
+    assert related(host)
+    assert not connect(host, RagRetriever, "I made a blue drawing case.",
+                       "fiction:noremember", [])
+    host._embedder.embed.assert_not_called()
+
+
+def test_stricter_configured_floor_is_respected(host):
+    earlier(host)
+    host._memory_settings = SimpleNamespace(score_threshold=.95)
+    assert not connect(host, RagRetriever, "I made a blue drawing case.",
+                       "fiction:later", [], embedding=np.array([1.] * 5 + [0.] * 3))

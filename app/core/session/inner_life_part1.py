@@ -1729,7 +1729,11 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
 
                 try:
                     if int(getattr(ms, "context_budget_memory_pool_k", 18)) > 0:
-                        hits = connect(self, rag, user_text, session_key, hits)
+                        # A speculative prefix or a multi-turn query is not the final message.
+                        direct_vector = (embedding if not recent_turns and pooled_hits is None
+                                         else None)
+                        hits = connect(self, rag, user_text, session_key, hits,
+                                       embedding=direct_vector)
                 except Exception:
                     log.debug("personal connection unavailable", exc_info=True)
             for i, hit in enumerate(hits):

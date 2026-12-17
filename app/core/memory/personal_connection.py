@@ -1,14 +1,24 @@
 """A prior statement can matter to new information without explaining it."""
+import logging
 import re
 
 from app.core.infra import timephrase
 from app.core.memory.observation_receipts import receipt_sources_current
 from app.core.memory.promise_evidence import source_revision
 from app.core.memory.recall_records import source_state
+from app.llm.embedder import cosine_similarity
+
+log = logging.getLogger("app.personal_connection")
+
+# A relationship inferred solely from wording needs stronger evidence than
+# retrieval for a direct question. Never soften the configured retrieval floor.
+_SEMANTIC_MIN = .66
+_KINDS = {"self", "preference", "fact", "promise", "self_tagged"}
 
 _UPDATE = re.compile(
     r"\b(?:I(?:'ve| have| just)? (?:made|got|found|bought|brought|built|added|finished|"
-    r"changed|fixed|sent|installed|enabled|upgraded|rebuilt|redid|gave|ordered|moved)|"
+    r"changed|fixed|sent|installed|enabled|upgraded|rebuilt|redid|gave|ordered|moved|"
+    r"picked up|put together|set up)|it['’]s now possible to|you['’]ve now got|"
     r"you (?:can (?:now|finally)|(?:now|finally) (?:can|have))|"
     r"(?:is|are) (?:now |finally )?(?:available|ready|working|open)|"
     r"your (?:new|gift|present)|here(?:'s| is) (?:your|a)|"
@@ -17,7 +27,8 @@ _UPDATE = re.compile(
 )
 _PASS = re.compile(
     r"\b(?:anyway|moving on|never mind|hypothetically|imagine|if|instead|not|never|"
-    r"what if|for (?:my|him|her|them|a friend)|don['’]t|didn['’]t)\b", re.I,
+    r"what if|for (?:my|him|her|them|a friend)|don['’]t|didn['’]t|can['’]t|"
+    r"no longer|unless|maybe|suppose|pretend|might|could|thinking of)\b", re.I,
 )
 _DIRECT = re.compile(
     r"^I(?: (?:really |always |just )?(?:want(?:ed)?|wish(?:ed)?|hope[ds]?|prefer(?:red)?|"
@@ -68,7 +79,7 @@ def statement(memory, store, db, owner):
     """Check again when formatting. Never quote a surviving fragment of a correction."""
     if (not memory or not owner or not db or not memory.source_message_id
             or memory.tier == "archive" or not (memory.source_session or "").startswith(owner + ":")
-            or memory.kind not in {"self", "preference", "fact", "promise", "self_tagged"}):
+            or memory.kind not in _KINDS):
         return None
     meta = memory.metadata or {}
     if (meta.get("memory_origin") or {}).get("mode") in {"hypothetical", "interpretation"}:
@@ -100,11 +111,33 @@ def statement(memory, store, db, owner):
     return row
 
 
-def connect(host, rag, text, session_key, hits):
+def _semantic(host, memories, text, embedding):
+    """Only compare the actual news. Prior turns can dominate the joint RAG vector."""
+    if not memories or len(text) > 400 or len(_words(text)) < 2:
+        return []
+    if embedding is None:
+        embedder = getattr(host, "_embedder", None)
+        if embedder is None:
+            return []
+        try:
+            # Same input and shared cache/in-flight request as MessageIndexer.
+            embedding = embedder.embed(text)
+        except Exception:
+            log.debug("current message embedding unavailable", exc_info=True)
+            return []
+    settings = getattr(host, "_memory_settings", None)
+    floor = max(_SEMANTIC_MIN, getattr(settings, "score_threshold", 0))
+    scored = [(cosine_similarity(embedding, m.embedding), m) for m in memories]
+    return sorted(((score, m) for score, m in scored if floor <= score <= 1.001),
+                  key=lambda pair: pair[0], reverse=True)
+
+
+def connect(host, rag, text, session_key, hits, *, embedding=None):
     """Consider existing neighbors and a bounded recent window on relevant turns only."""
     owner = getattr(host, "_user_id", None)
     store = getattr(host, "_memory_store", None)
-    if not owner or not store or not (session_key or "").startswith(owner + ":"):
+    if (not owner or not store or not (session_key or "").startswith(owner + ":")
+            or session_key.endswith(":noremember")):
         return hits
     choices = _anchors(host, text)
     if not choices:
@@ -118,14 +151,21 @@ def connect(host, rag, text, session_key, hits):
         words = _words(value)
         return max(len(words & anchors) for anchors in choices)
 
-    ranked = sorted((m for m in pool.values() if m.source_session != session_key
-                     and strength(m.content) >= 2),
+    eligible = [m for m in pool.values() if m.source_session != session_key
+                and (m.source_session or "").startswith(owner + ":")
+                and not m.source_session.endswith(":noremember")
+                and m.kind in _KINDS and m.tier != "archive" and m.source_message_id
+                and m.metadata and (m.metadata.get("claim_fidelity")
+                                    or m.metadata.get("commitment_source"))]
+    ranked = sorted((m for m in eligible if strength(m.content) >= 2),
                     key=lambda m: (strength(m.content), m.created_at, m.id), reverse=True)
-    for memory in ranked[:6]:
+    candidates = ([(.82, m) for m in ranked] if ranked
+                  else _semantic(host, eligible, text, embedding))
+    for score, memory in candidates[:6]:
         row = statement(memory, store, host._chat_db, owner)
-        if not row or strength(row.content) < 2:
+        if not row or (ranked and strength(row.content) < 2):
             continue
-        hit = rag._memory_to_hit(memory, score=.82)
+        hit = rag._memory_to_hit(memory, score=min(score, .82))
         hit.connection_owner = owner
         return [hit, *(other for other in hits if not (
             other.source == "memory" and other.record.id == hit.record.id

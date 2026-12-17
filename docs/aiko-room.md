@@ -439,7 +439,13 @@ inventory. It cannot establish an earlier appearance or a visit.
 
 News about a change, gift or new ability can bring one earlier wish,
 preference, intention or open promise into ordinary memory selection.
-Two specific words must overlap in one topic or one recorded discovery.
+Two specific words in one topic or one recorded discovery are enough
+to try the direct match. When wording differs, Aiko can compare the
+meaning of the new message with earlier statements in the recent window
+or retrieved neighbors. This uses the current message vector alone. If
+search included earlier turns or a speculative prefix, the message indexer
+and matcher can share a cached or in-flight embedding. A cold cache may
+cost one extra embedding on an eligible turn. No extra chat call runs.
 The candidate uses a short original statement from another session,
 checked against the speaker and source revision. It competes within the
 existing budget. Aiko decides whether the resemblance matters or is worth
