@@ -4,7 +4,7 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
-from app.core.conversation import curiosity_premise
+from app.core.conversation import curiosity_premise, social_response
 from app.core.conversation import decision_windows, independent_association, observation_checks
 from app.core.conversation import decision_hindsight, trial_comparison
 from app.core.conversation import passage_answer
@@ -420,6 +420,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      curiosity_premise.INVITED: curiosity_premise.ASK,
                      curiosity_premise.UNKNOWN: curiosity_premise.ACKNOWLEDGE,
                      curiosity_premise.DETAIL: curiosity_premise.REACT,
+                     social_response.GUIDE: social_response.READ,
                      personal_association.GUIDANCE: personal_association.CONTRACT,
                      personal_association.OBSERVATION: personal_association.OBSERVATION_CONTRACT,
                      independent_association.GUIDE: independent_association.CONTRACT,
@@ -535,6 +536,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    if guidance == social_response.GUIDE:
+        contract = social_response.reading(latest)
     if guidance == PURPOSE_PICK and found:
         from app.core.conversation.practical_options import described_options
 
@@ -1310,8 +1313,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         result = contribution_source(result, contract, sources)
         if ungrounded_limit(result, sources):
             return "I don't have a suggestion I'm sure would respect that limit."
-    if guidance in (curiosity_premise.UNKNOWN, curiosity_premise.DETAIL):
+    if guidance == curiosity_premise.UNKNOWN:
         return curiosity_premise.acknowledgment(result, contract)
+    if guidance in (curiosity_premise.DETAIL, social_response.GUIDE):
+        if not isinstance(result, dict):
+            return ""
+        lines = [curiosity_premise.acknowledgment({"reply": result.get(key)}, contract)
+                 for key in ("reply", "alternative")]
+        return news_line({"reply": lines[0], "alternative": lines[1]}, context_turns, latest)
     if guidance == curiosity_premise.INVITED:
         return curiosity_premise.invited_reply(
             result, [strip_history_age_prefix(m["content"]) for m in context_turns

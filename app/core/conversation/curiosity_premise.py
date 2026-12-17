@@ -68,13 +68,14 @@ DETAIL = (
     "question was a guess. Start afresh from their account. Accept the new "
     "description without reviving or contrasting your earlier interpretation. "
     "Someone telling you what will happen leaves both your attendance and "
-    "theirs open. Respond to what interests you about the detail itself."
+    "theirs open. Respond to what interests you about the detail itself. You can "
+    "meet a feeling they actually mentioned. Keep it with the person they named."
 )
 REACT = (
-    'Return {"reply":"your short response"}. You just learned what they meant. '
-    'In a few ordinary words, respond to the specific thing they just told you. '
-    'Stay outside the scene. Nothing says you will see or hear it. No narration, '
-    'comparisons, other people’s feelings or tags.'
+    'Return {"reply":"your short response","alternative":"a simpler reply"}. '
+    'You just learned what they meant. In a few ordinary words, respond to the '
+    'specific thing they just told you. Stay outside the scene. Nothing says you '
+    'will see or hear it. No narration, comparisons, unstated feelings or tags.'
 )
 
 

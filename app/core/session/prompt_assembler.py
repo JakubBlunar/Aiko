@@ -58,7 +58,7 @@ from app.core.conversation.personal_milestone import (
 from app.core.conversation import independent_association, personal_association
 from app.core.conversation.shared_item import ITEM_ENCOUNTER, ITEM_OWNERSHIP
 from app.core.conversation.temporary_comparison import comparison_ownership
-from app.core.conversation import curiosity_premise
+from app.core.conversation import curiosity_premise, social_response
 from app.core.conversation.curiosity_connection import CLUE_GUIDANCE, invited_clue
 from app.core.conversation.eye_for_detail import check_eye_for_detail
 from app.core.conversation.project_purpose import check_project_purpose
@@ -4333,6 +4333,11 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         elif (current_reply_guidance == CURRENT_REPLY_GUIDANCE
               and personal_association.invites_association(user_text)):
             current_reply_guidance = personal_association.GUIDANCE
+            system_parts[reply_guidance_slot] = current_reply_guidance
+        elif (current_reply_guidance == CURRENT_REPLY_GUIDANCE
+              and implicit_need_block not in (STOP_PLANNING, ONE_STEP)
+              and social_response.personal_account(user_text)):
+            current_reply_guidance = social_response.GUIDE
             system_parts[reply_guidance_slot] = current_reply_guidance
         if "interest_drift_block" in handling_omissions:
             system_parts[interest_drift_slot] = ""

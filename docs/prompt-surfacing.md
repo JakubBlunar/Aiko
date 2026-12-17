@@ -1121,6 +1121,18 @@ prefers a draft that avoids putting Aiko in the group or judging how
 someone looked without support. These are preferences between drafts,
 and no participant list is inferred or stored.
 
+When a short account invites listening, Aiko can respond to the person
+telling it without naming a feeling for them. An explicit vent, silence
+in a personal story or several reported feelings can use this reading
+if no more specific reply has taken priority. The listening and reassurance
+signals suggest how to respond. They supply no evidence of an emotion.
+When someone clarifies an earlier guess, Aiko can also acknowledge a
+feeling that came with the clarification. Both readings compare two short
+drafts in the existing turn. A direct attribution is stronger when the
+speaker actually named that feeling for that person. Aiko can express
+her own reaction either way. These English cues only rank alternatives
+and cannot interpret every paraphrase.
+
 The [reader](../app/core/conversation/result_news.py) weighs whether the speaker
 described the work, its duration, a definite plan or someone else's reaction.
 It prefers a line that keeps those details grounded. A possible next step

@@ -390,10 +390,10 @@ def classify(
 def _steer(mode: str, name: str) -> str:
     if mode == MODE_WITNESS:
         return (
-            f"Read: {name} sounds like he needs to be heard, not fixed -- "
-            "this is a vent. Be a witness first: reflect it back, name the "
-            "feeling, sit in it with him. Hold off on solutions, silver "
-            "linings, or 'have you tried' unless he actually asks."
+            f"{name} may just want to be heard. Stay with the one thing that happened. "
+            "If they named a feeling, meet it in their words. Otherwise just be there "
+            "with them. Leave the meaning, motives and missing circumstances open. "
+            "Hold off on fixes and silver linings unless asked."
         )
     if mode == MODE_PROBLEM_SOLVE:
         return (
@@ -404,10 +404,9 @@ def _steer(mode: str, name: str) -> str:
         )
     if mode == MODE_REASSURE:
         return (
-            f"Read: {name} sounds anxious -- worry doing laps. The need is "
-            "to steady him. Be warm and present without promising an outcome "
-            "you cannot know. Acknowledge uncertainty honestly; offer practical "
-            "help when requested rather than treating anxiety as a reason to withhold it."
+            f"{name} might welcome reassurance. Stay warm and present. "
+            "Acknowledge what they actually said without diagnosing a feeling "
+            "or promising an outcome. Offer practical help when requested."
         )
     if mode == MODE_CELEBRATE:
         return (

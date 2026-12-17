@@ -1,6 +1,7 @@
 """Compare Aiko's own readings of a result against the speaker's words."""
 import re
 
+from app.core.conversation import social_response
 from app.core.conversation.adjacent_news import bare_status_text, reported_action
 from app.core.conversation.personal_association import imagined_comparison
 from app.core.conversation.perspective_sources import terms
@@ -26,7 +27,7 @@ _APPEARANCE = re.compile(
     r"(?:amazing|great|good|beautiful|lovely|stunning|perfect|fantastic|adorable)\b)", re.I)
 _REACTION = re.compile(
     r"\b(?:(?i:they|everyone|someone|he|she|the (?!fact that )(?:\w+ ){0,2}\w+)|"
-    r"(?!(?:You|We|Your|So|How|Really|Very|Absolutely)\b)[A-Z]\w+)\s+"
+    r"(?!(?:I|You|We|Your|So|How|Really|Very|Absolutely)\b)[A-Z]\w+)\s+"
     r"(?:(?:is|are|seems?|seemed|was|were|really|so|very|absolutely|truly|"
     r"do|does|did|will|would|must|be|have|going to)\s+)*"
     r"(?i:love[sd]?|liked|likes|want\w*|felt|thrilled|excited|proud|happy|"
@@ -201,7 +202,8 @@ def news_line(result, history, report="", *, prefer_brief=False):
                   and isinstance(m.get("content"), str)), "")
     earlier = _statements(strip_history_age_prefix(prior))
     current = _statements(report)
-    evidence = earlier + current
+    evidence = [s for s in earlier + current if not _UNCERTAIN.search(s)
+                and not re.search(r"\b(?:doubt|suppose|assume|probably)\b", s)]
     # Don't transfer work on a different subject or revive a plan after
     # the speaker has qualified it. Only consider connected earlier clauses.
     anchors = terms(report) - {"chosen", "picked", "accepted", "excited", "happy", "thrilled"}
@@ -233,8 +235,9 @@ def news_line(result, history, report="", *, prefer_brief=False):
     def rank(line):
         start = _opening(line)
         repetition = (3 - recent.index(start)) if start in recent[:3] else 0
-        unsupported = any(not any(m[0].casefold() in s for s in evidence)
-                          for m in _REACTION.finditer(line))
+        unsupported = social_response.unreported_feeling(line, evidence) or any(
+            not any(m[0].casefold() in s for s in evidence) for m in _REACTION.finditer(line)
+            if not social_response.direct_feeling(m[0]))
         participant = not included and bool(_FIRST_PLURAL.search(line))
         witness = any(not any(m[0].casefold() in s and not _UNCERTAIN.search(s) for s in context)
                       for m in _APPEARANCE.finditer(line))

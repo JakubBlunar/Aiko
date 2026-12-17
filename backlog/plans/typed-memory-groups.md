@@ -945,3 +945,24 @@ assembler. The representative run covering assembly, decisions,
 question balance, cues and delivery passed 902 tests and 131 subtests.
 After the final wording and echo checks the focused rerun passed
 259 tests and eight subtests. Lint and backlog links passed.
+
+
+### Hearing a feeling without supplying one
+
+`scripts.social_assumption_replay` pairs five fictional accounts with and
+without a named reaction. DeepSeek V4 Pro 9B Q6K and Qwen 3.5 9B ran
+seed 71 through the local turn runner with a short fictional persona,
+isolated SQLite stores and no live conversations. These are development
+cases. The baseline added lost control, pride or missing circumstances.
+Asking the model to list emotions privately still produced guesses.
+The listening path now gives it room to simply offer company. The
+clarification path can meet an emotion when supplied. Neither treats
+generated analysis as a source.
+
+In the final 20 turns, each took one call and persisted the displayed
+line. Both models let a quiet departure stand and acknowledged explicit
+sadness and nerves. Neither assigned the speaker's excitement to the
+worried recipient outright. DeepSeek sometimes gave a generic response
+or blurred two feelings. Qwen linked disappointment to silence without
+a stated cause and still inferred effort in one celebration. No claim
+about frequency or generalization to ordinary conversations.
