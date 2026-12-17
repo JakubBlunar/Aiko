@@ -83,8 +83,8 @@ def test_advice_commands_and_anticipation_do_not_become_owned_promises(role, tex
 @pytest.mark.parametrize("role,text,quote,action", [
     ("assistant", "I'll review the route with you before the appointment.",
      "review the route with you", "review the route with Jacob"),
-    ("user", "I will let you know when I am sitting inside the bus.",
-     "I will let you know when I am sitting inside the bus", "text Aiko from the bus"),
+    ("user", "I will send you the bus timetable.",
+     "I will send you the bus timetable", "send Aiko the bus timetable"),
     ("assistant", "Tomorrow night we go over the route and timing.",
      "Tomorrow night we go over the route and timing", "review the route and timing"),
 ])
@@ -94,3 +94,12 @@ def test_owned_follow_up_survives_shortened_quotes_and_shared_actions(role, text
     )])
     assert worker.run()["persisted"] == 1
     assert store.calls[0]["metadata"]["promise_who"] == role
+
+
+def test_conditional_bus_update_is_not_an_unconditional_follow_up():
+    line = "I will let you know when I am sitting inside the bus."
+    worker, store, _, _ = _build_world(messages=[("user", line)], responses=[response(
+        who="user", what="text Aiko from the bus", source_quote=line.rstrip("."),
+    )])
+    assert worker.run()["persisted"] == 0
+    assert not store.calls

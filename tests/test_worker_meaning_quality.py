@@ -98,7 +98,7 @@ def test_meaningful_owned_follow_up_is_retained(source):
 
 
 @pytest.mark.parametrize("source,quote", [
-    ("The launch is in three hours. I'll send you my notes when you return.",
+    ("The launch is in three hours. I'll send you my notes.",
      "I'll send you my notes"),
     ("I'll send you my notes. The launch is in three hours.", "I'll send you my notes."),
 ])
@@ -110,6 +110,16 @@ def test_deadline_in_an_unrelated_sentence_cannot_date_a_commitment(source, quot
     assert worker.run()["persisted"] == 1
     assert "promise_deadline" not in store.calls[0]["metadata"]
     assert store.calls[0]["metadata"]["deadline_quote"] == ""
+
+
+def test_unrelated_deadline_cannot_remove_a_return_condition():
+    source = "The launch is in three hours. I'll send you my notes when you return."
+    worker, store, _, _ = _build_world(messages=[("assistant", source)], responses=[response(
+        who="assistant", what="send Noah the project notes", source_quote="I'll send you my notes",
+        deadline="2026-11-02", deadline_quote="in three hours",
+    )])
+    assert worker.run()["persisted"] == 0
+    assert not store.calls
 
 
 def test_complete_sentence_quote_does_not_borrow_the_next_sentences_condition():
