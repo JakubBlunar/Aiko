@@ -85,6 +85,37 @@ async def run():
         await send("step", 0.8)
         assert (await send("step", 1))["frame"]["interaction"]["giggle"] == 1
         await photo("giggle")
+        for habit in ("brush_hair", "hold_wrist", "tiptoe_peek", "rub_shoulder"):
+            await send("reset")
+            await send("pause", "on")
+            await send("step", 1)
+            await send("idle", habit)
+            f = (await send("step", 2))["frame"]
+            assert f["moment"]["name"] == habit and f["current"] == "stand"
+            assert not f["handOnHip"]
+            await photo(habit)
+            await send("state", "talk")
+            f = (await send("step", 1.5))["frame"]
+            assert f["face"]["Speak"] > 0 and not f["moment"].get("upright")
+        print("Standing idle previews and speech interruptions passed")
+        for seat in ("sit", "sit_crossed"):
+            await send("reset")
+            await send("pause", "on")
+            await send("motion", seat)
+            await send("step", 7)
+            for habit in ("check_nails", "lap_rhythm", "settle_in", "cheek_rest"):
+                assert (await lab.status())["frame"]["moment"]["canPreview"]
+                await send("idle", habit)
+                f = (await send("step", 1 if habit == "lap_rhythm" else 2.6))["frame"]
+                assert f["moment"]["name"] == habit and f["current"] == seat
+                await photo(f"{seat}-{habit}")
+                if habit == "cheek_rest":
+                    await send("state", "talk")
+                    f = (await send("step", 1.2))["frame"]
+                    assert f["face"]["Speak"] > 0 and not f["moment"].get("lap")
+                else:
+                    await send("step", 4)
+        print("Seated idle previews and speech interruptions passed")
         await send("reset")
         await send("pause", "on")
         await send("state", "listening")

@@ -275,6 +275,82 @@ export class Mixer {
     if (weight < 1) p.set(this.blend(p, target, weight, j[arm].chain));
   }
 
+  private seatedIdle(p: Float32Array, f: Frame, side: string, s: number) {
+    const lap = f.moment.lap!;
+    const j = this.rig.joints,
+      upper = j["upper_arm" + side],
+      hand = j["hand" + side];
+    if (f.current === "sit" && lap.support) {
+      // Hold the chair pose's contact points as the torso leans. Crossed
+      // hands already have their own fitted targets in restOnThigh.
+      const reference = this.loops[1].Resting[0].pose;
+      const before = lap.support < 1 ? p.slice() : undefined;
+      this.bend(
+        p,
+        "upper_arm" + side,
+        "forearm" + side,
+        "hand" + side,
+        "elbow" + side,
+        this.at(reference, "hand" + side),
+        [s * 0.63, 1, -0.65],
+        0.002,
+      );
+      rotate(p, hand, product(transform(reference, hand.index), conj(transform(p, hand.index))));
+      if (before) p.set(this.blend(before, p, lap.support, upper.chain));
+    }
+    if (lap.side !== s) return;
+    if (lap.taps) {
+      for (const [k, digit] of ["Index", "Middle", "Ring", "Little"].entries()) {
+        turn(p, j[digit + "1" + side], -17 * lap.taps[k], 0, 0);
+        turn(p, j[digit + "2" + side], 6 * lap.taps[k], 0, 0);
+      }
+    }
+    const lift = lap.inspect || lap.prop;
+    if (lift) {
+      const before = p.slice();
+      if (lap.inspect) {
+        const twist = lap.rotate;
+        this.reachFor(
+          p,
+          side,
+          s,
+          [s * (0.153 - 0.027 * twist), -0.317, 1.382 + 0.02 * twist],
+          [-s * (0.43 - 0.28 * twist), -0.19, 1],
+          [s * (0.29 - 1.35 * twist), -1, 0.1],
+          1,
+          "speech",
+        );
+      } else {
+        const head = transform(p, j.head.index);
+        const dir = (v: number[]) => product(product(head, [...v, 0]), conj(head)).slice(0, 3);
+        this.reachFor(
+          p,
+          side,
+          s,
+          position(head, [s * 0.075, -0.112, 1.539]),
+          dir([-s * 0.22, 0.05, 1]),
+          dir([-s, 0.65, 0]),
+          1,
+          "fist",
+        );
+      }
+      p.set(this.blend(before, p, lift, upper.chain));
+      turn(p, upper, -6 * Math.sin(Math.PI * lift), -s * 4 * Math.sin(Math.PI * lift), 0);
+    }
+    if (lap.extend || lap.bounce) {
+      if (f.current === "sit") {
+        const swing = 15 * lap.extend + 3.2 * lap.bounce;
+        turn(p, j["shin" + side], -swing, 0, 0);
+        turn(p, j["knee" + side], -0.5 * swing, 0, 0);
+        turn(p, j["foot" + side], 10 * lap.extend - 4 * lap.bounce, 0, 0);
+      } else {
+        // Keep both crossed shins supported. Only the free end of the foot moves.
+        turn(p, j["foot" + side], -2 * lap.extend, s * (7 * lap.extend + 5 * lap.bounce), 0);
+        turn(p, j["toes" + side], 0, s * (5 * lap.extend + 4 * lap.bounce), 0);
+      }
+    }
+  }
+
   private counterbalance(p: Float32Array, [x, y]: number[]) {
     if (Math.abs(x) + Math.abs(y) < 1e-5) return;
     const j = this.rig.joints;
@@ -362,6 +438,92 @@ export class Mixer {
       }
     }
     if (old) p.set(this.blend(old, p, f.standing, j[upper].chain));
+  }
+
+  // Pivot both shoes around the front of the soles. Carry the entire
+  // skeleton through the ankle's arc so the legs retain their lengths.
+  private liftHeels(p: Float32Array, amount: number, pajamas: boolean) {
+    const j = this.rig.joints;
+    const degrees = 10.5 * amount;
+    const a = (degrees * Math.PI) / 180;
+    const reach = pajamas ? 0.201 : 0.193;
+    const height = pajamas ? 0.092 : 0.097;
+    turn(p, j.hips, 0, 0, 0, [
+      0,
+      reach * (Math.cos(a) - 1) - height * Math.sin(a),
+      reach * Math.sin(a) + height * (Math.cos(a) - 1),
+    ]);
+    for (const side of [".L", ".R"]) turn(p, j["foot" + side], degrees, 0, 0);
+  }
+
+  private standingIdle(p: Float32Array, f: Frame, side: string, s: number) {
+    const idle = f.moment.upright!;
+    const lead = s === idle.side;
+    // Release a reach on its own curve, even as the legs begin to sit.
+    const lift = lead ? idle.touch || idle.reach || idle.offer : idle.cover;
+    if (!lift) return;
+    const j = this.rig.joints,
+      upper = j["upper_arm" + side];
+    const before = p.slice();
+    const base = transform(
+      p,
+      idle.touch ? j.head.index : idle.offer ? j.hips.index : j.chest.index,
+    );
+    const dir = (v: number[]) => product(product(base, [...v, 0]), conj(base)).slice(0, 3);
+    let wrist: number[], fingers: number[], palm: number[];
+    let pole = [s * 0.54, 0.52, -0.65];
+    let grip: Grip = "speech";
+    if (idle.touch) {
+      const t = idle.stroke;
+      // Follow the strand from the temple out past the curve below the jaw.
+      wrist = [
+        s * (0.143 + 0.015 * Math.sin(Math.PI * t) - 0.01 * t),
+        -0.119 - 0.062 * ease((t - 0.31) / 0.69),
+        1.588 - 0.132 * t,
+      ];
+      fingers = [-s * 0.34, 0.43, 1];
+      palm = [-s, 0.4, -0.1];
+      pole = [s * 0.78, -0.35, -1];
+    } else if (idle.reach) {
+      const sleeve = f.outfit === "day" ? 0.139 : 0.146;
+      wrist = [
+        -s * (0.045 + 0.016 * idle.knead),
+        -sleeve + 0.007 * idle.knead,
+        1.455 - 0.022 * idle.knead,
+      ];
+      fingers = [-s, 0.6, 0.32 - 0.21 * idle.knead];
+      palm = [s * 0.36, 1, -0.28];
+      pole = [s * 0.42, -1, -0.54];
+    } else if (lead) {
+      wrist = [s * 0.032, -0.164, 1.115];
+      fingers = [-s * 0.68, 0.06, -1];
+      palm = [s * 0.19, 1, 0];
+    } else {
+      wrist = [s * 0.037, -0.213, 1.145];
+      fingers = [-s, 0.27, -0.42];
+      palm = [s * 0.27, 1, 0.08];
+      grip = "cup";
+    }
+    this.bend(
+      p,
+      "upper_arm" + side,
+      "forearm" + side,
+      "hand" + side,
+      "elbow" + side,
+      position(base, wrist),
+      dir(pole),
+      0.002,
+    );
+    this.shapeHand(p, side, s, dir(fingers), dir(palm), grip);
+    p.set(this.blend(before, p, lift, upper.chain));
+    const arc = Math.sin(Math.PI * lift);
+    turn(
+      p,
+      upper,
+      (idle.touch ? 6 : idle.reach ? -10 : -12) * arc,
+      -s * (idle.touch ? 7 : 4) * arc,
+      0,
+    );
   }
 
   private stretchArm(p: Float32Array, side: string, sign: number, weight: number) {
@@ -835,6 +997,9 @@ export class Mixer {
       turn(p, j["foot.R"], 0, 0, 8 * tuck);
     }
     this.counterbalance(p, f.balance);
+    const upright = f.moment.upright;
+    if (upright?.rise && f.standing)
+      this.liftHeels(p, upright.rise * f.standing, f.outfit !== "day");
     turn(p, j.spine, f.spine[0], f.spine[1], f.spine[2]);
     turn(p, j.chest, f.body[0], f.body[1], f.body[2]);
     turn(p, j.head, f.head[0], f.head[1], f.head[2]);
@@ -847,6 +1012,16 @@ export class Mixer {
       const k = s === 1 ? 0 : 1;
       turn(p, j["lock" + side], ...f.hair.locks[k].root);
       turn(p, j["lock.tip" + side], ...f.hair.locks[k].end);
+      if (upright?.strand && s === upright.side) {
+        turn(p, j["lock" + side], 3 * upright.strand, -s * 9 * upright.strand, 0);
+        turn(p, j["lock.tip" + side], -5 * upright.strand, -s * 7 * upright.strand, 0);
+      }
+      const cheek = f.moment.lap;
+      if (cheek?.prop && cheek.side === s) {
+        // The wrist nudges the loose strand out along the cheek.
+        turn(p, j["lock" + side], 2 * cheek.prop, -s * 6 * cheek.prop, 0);
+        turn(p, j["lock.tip" + side], 4 * cheek.prop, -s * 5 * cheek.prop, 0);
+      }
       const { bend, tip, swivel } = f.ears[k];
       turn(p, j["ear" + side], -0.5 * swivel, s * bend * 0.51, -s * swivel * 0.5);
       turn(p, j["ear.lower" + side], 0, s * bend * 0.21, 0);
@@ -861,10 +1036,12 @@ export class Mixer {
         (f.facial?.shrug ?? 0) * f.handAccent * (8 + s * 1.5);
       if (shoulder) turn(p, j["clavicle" + side], 0, -s * shoulder, 0);
       if (f.standing > 0) this.restArm(p, f, side, s);
+      if (upright) this.standingIdle(p, f, side, s);
       const joy = !r && !f.wave && !f.chin ? f.joy : 0;
       if (joy) turn(p, j["upper_arm" + side], -7 * joy, -s * 6 * joy, 0);
       const lap = ease((fit[1] - 0.86) / 0.14);
       if (lap) this.restOnThigh(p, side, s, lap, f.outfit !== "day");
+      if (f.moment.lap) this.seatedIdle(p, f, side, s);
       if (f.gesture?.lift[k]) {
         const { kind, strength, accent, lift } = f.gesture;
         this.gestureHand(p, side, s, lift[k], kind, strength, accent);

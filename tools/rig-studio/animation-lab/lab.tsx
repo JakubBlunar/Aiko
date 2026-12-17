@@ -21,6 +21,8 @@ import {
   motionNames,
   poses,
 } from "@/avatar/catalogue";
+import { standingHabits } from "@/avatar/standingIdles";
+import { seatedHabits } from "@/avatar/seatedIdles";
 import type { Inspection } from "@/avatar/NativeAvatar";
 import type { AvatarProfile, ResolvedOutfit, BackchannelHint } from "@/types";
 import "./lab.css";
@@ -62,11 +64,13 @@ const phrases: Record<string, [string, string]> = {
   reassure: ["It's okay. Take your time.", "gentle"],
   stop: ["", "neutral"],
 };
+const idleHabits = [...standingHabits, ...seatedHabits];
 const options = {
   speech: Object.keys(phrases),
   renderer: ["3d", "2d"],
   camera: ["full", "portrait"],
   motion: motionNames,
+  idle: idleHabits.map<string>((h) => h.name),
   overlay: overlays,
   expression: ["neutral", ...Object.keys(legacyExpressions)],
   reaction: ["neutral", ...Object.keys(profile.reaction_affect_targets ?? {})],
@@ -100,6 +104,7 @@ const options = {
 };
 let counter = 0;
 function reset() {
+  inspect.idle = undefined;
   inspect.expression = "";
   inspect.angle = 0;
   inspect.portrait = false;
@@ -173,6 +178,14 @@ function command(kind: string, value: string) {
   }
   if (!Object.hasOwn(options, kind) || !options[kind as keyof typeof options].includes(value))
     throw Error("Unknown lab action");
+  if (kind === "idle") {
+    if (!inspect.frame?.moment.canPreview) throw Error("Wait for a quiet moment");
+    const choices = inspect.frame.current === "stand" ? standingHabits : seatedHabits;
+    const idle = choices.find((h) => h.name === value);
+    if (!idle) throw Error("Choose an idle for the current pose");
+    inspect.idle = idle.name;
+    return;
+  }
   if (kind === "camera") inspect.portrait = value === "portrait";
   if (kind === "renderer") {
     inspect.frame = undefined;
@@ -319,7 +332,11 @@ function Lab() {
       <button
         key={name}
         onClick={() => command(kind, name)}
-        disabled={kind === "motion" && poses.includes(name) && !view.available.includes(name)}
+        disabled={
+          kind === "idle"
+            ? !frame?.moment.canPreview
+            : kind === "motion" && poses.includes(name) && !view.available.includes(name)
+        }
         aria-pressed={kind === "renderer" ? (view.mode !== "2d") === (name === "3d") : undefined}
       >
         {name === "2d"
@@ -430,6 +447,16 @@ function Lab() {
           <h2>Everyday reactions</h2>
           {buttons("motion", [...everydayCues])}
         </section>
+        {view.ready && (
+          <section>
+            <h2>{frame?.current === "stand" ? "Standing idles" : "Seated idles"}</h2>
+            {buttons(
+              "idle",
+              (frame?.current === "stand" ? standingHabits : seatedHabits).map((h) => h.name),
+            )}
+            {!frame?.moment.canPreview && <p>Let Aiko settle and move the cursor off the stage.</p>}
+          </section>
+        )}
         {[
           "motion",
           "state",

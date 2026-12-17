@@ -1,5 +1,5 @@
 import { Hands, SpeechMouth, readingBook, rubDuration, speechActive } from "./activities";
-import { QuietMoments, stretchDuration, stretchPose } from "./quietMoments";
+import { type IdlePreview, QuietMoments, stretchDuration, stretchPose } from "./quietMoments";
 import type { BackchannelHint } from "@/types";
 import { HairMotion } from "./hair";
 import { EarTailMotion } from "./earTail";
@@ -328,7 +328,7 @@ export class Director {
     this.last = undefined;
   }
 
-  sample(now: number, ctx: Context) {
+  sample(now: number, ctx: Context, previewIdle?: IdlePreview) {
     const dt = this.last === undefined ? 1 : clamp(now - this.last, 0, 2);
     this.last = now;
     this.ctx = ctx;
@@ -631,6 +631,7 @@ export class Director {
     this.waveWeight = waving ? 1 : approach(this.waveWeight, 0, dt, 0.085);
     const wave = this.waveWeight > 0.005 ? this.waveFrame : 0;
     const windowView = ctx.gazeClass === "window" || ctx.activity === "looking_outside";
+    const retreating = ctx.listenPosture === "give_space" || ctx.listenPosture === "hold_still";
     const moment = this.quiet.sample(
       now,
       free &&
@@ -647,6 +648,8 @@ export class Director {
         !hint &&
         !ctx.gaze &&
         !windowView &&
+        Math.abs(this.hipAmount) < 0.001 &&
+        !retreating &&
         !tired &&
         !reading &&
         this.joy < 0.01 &&
@@ -654,7 +657,10 @@ export class Director {
         ["neutral", "calm", "content"].includes(reaction) &&
         ["", "idle", "resting", "relaxing"].includes(ctx.activity),
       this.random,
+      current,
+      previewIdle,
     );
+    const pose = moment.lap ?? moment.upright;
     const gaze = asleep
       ? [0, -0.2]
       : listening && ctx.listenPosture === "hold_still"
@@ -679,8 +685,10 @@ export class Director {
                             ["watching_screens", "doodling", "napping"].includes(ctx.activity)
                           ? [0, -0.1]
                           : (ctx.gaze ?? [
-                              0.09 * Math.sin(now * 1.12) + 0.74 * moment.glance,
-                              0.05 * Math.cos(now * 1.6) + 0.28 * Math.abs(moment.glance),
+                              0.09 * Math.sin(now * 1.12) + 0.74 * moment.glance + (pose?.x ?? 0),
+                              0.05 * Math.cos(now * 1.6) +
+                                0.28 * Math.abs(moment.glance) +
+                                (pose?.y ?? 0),
                             ]);
     // Cascade from the selected look target, so deliberate glances, listening
     // and sleep retain ownership. Substep longer frames for the same lag when
@@ -715,6 +723,7 @@ export class Director {
       now,
       dt,
       !this.current &&
+        !moment.upright &&
         !route &&
         !usesHands &&
         !this.arm &&
@@ -757,14 +766,13 @@ export class Director {
       ctx.bodyClass === "lean_in" || ctx.posture === "leaning" || ctx.activity === "tinkering";
     const perk = ctx.bodyClass === "perk" || stretching;
     const open = ctx.bodyClass === "open" || windowView;
-    const retreat = ctx.listenPosture === "give_space" || ctx.listenPosture === "hold_still";
     const settle =
       ctx.bodyClass === "settle" ||
       ["doodling", "snacking", "watching_screens"].includes(ctx.activity);
     this.lean = approach(
       this.lean,
       (listening
-        ? retreat
+        ? retreating
           ? 0
           : 4
         : slouch
@@ -807,7 +815,7 @@ export class Director {
     const drifting =
       this.current &&
       !route &&
-      !retreat &&
+      !retreating &&
       !reading &&
       !this.arm &&
       !this.interactions.busy &&
@@ -829,6 +837,19 @@ export class Director {
     head[0] += moment.pitch - 6 * raised + turn.pitch;
     head[1] += turn.tilt;
     body[0] += turn.lean;
+    if (pose) {
+      spine[0] += pose.forward * 0.56;
+      body[0] += pose.forward * 0.44;
+      head[0] += pose.pitch;
+      head[1] += pose.tilt;
+    }
+    if (moment.lap) spine[1] += moment.lap.shift;
+    if (moment.upright) {
+      const transfer = moment.upright.shift * standing;
+      balance[0] -= transfer * (1 - Math.abs(balance[0]));
+      spine[1] -= 2.5 * transfer;
+      body[2] += 4 * transfer;
+    }
     head[1] += moment.tilt - 3 * stretch.sway;
     head[0] += 5 * cup - 4 * interaction.tip + 4 * giggle + 2.4 * laugh - 2 * interaction.perk[0];
     head[1] -= 6 * giggle + 2 * interaction.perk[1];
@@ -890,6 +911,9 @@ export class Director {
       );
     });
     const faceFrame = Math.floor(now * 24) % 288;
+    const raisedRight =
+      moment.upright?.side === -1 && (moment.upright.touch || moment.upright.reach);
+    const waveEntry = current !== "stand" ? 32 : raisedRight ? 30 : 12;
     return {
       current,
       destination: seats[this.destination],
@@ -903,7 +927,9 @@ export class Director {
       wave,
       fold: this.fold,
       waveWeight: this.waveWeight,
-      waveBlend: this.waveWeight * ease(wave / 12) * ease((120 - wave) / 12),
+      // The wave clip starts with the hand hanging at standing height.
+      // A seated or raised hand meets it on the upswing.
+      waveBlend: this.waveWeight * ease(wave / waveEntry) * ease((120 - wave) / 12),
       interaction,
       turn,
       gesture,

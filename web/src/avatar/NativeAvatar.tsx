@@ -8,6 +8,7 @@ import { WindowMouseSource } from "@/live2d/WindowMouseSource";
 import { readRenderEnvironment, resolveRenderBudget } from "@/live2d/renderBudget";
 import { isMobileViewport } from "@/hooks/useIsMobile";
 import { type Context, clamp } from "./catalogue";
+import type { IdlePreview } from "./quietMoments";
 import { Director, type Frame } from "./director";
 import { readBundledRig } from "./bundled";
 import { display, readRig, reducedMotion, update } from "./display";
@@ -21,6 +22,7 @@ export interface Inspection {
   portrait?: boolean;
   expression?: string;
   frame?: Frame;
+  idle?: IdlePreview;
   asset?: () => Promise<unknown>;
   reset?: () => void;
 }
@@ -205,7 +207,8 @@ export function NativeAvatar({
                 : undefined;
             const ctx = snapshot(gaze);
             director.preview(inspect?.expression ?? ctx.previewExpression ?? "");
-            const frame = director.sample(clock(), ctx);
+            const frame = director.sample(clock(), ctx, inspect?.idle);
+            if (inspect) inspect.idle = undefined;
             draw(frame, inspect?.angle ?? 0, inspect?.portrait ? "portrait" : size.current);
             if (inspect) inspect.frame = frame;
             const state = display();
