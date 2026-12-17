@@ -911,6 +911,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         context_turns = []
     if guidance == independent_association.NOTICE:
         context_turns = []
+        if ("- Possible personal connection. Aiko (you) said" in before + after
+                and "Earlier commitment only." not in before + after):
+            contract = independent_association.INTEREST_CONTRACT
     if guidance == independent_association.GUIDE:
         echoes = independent_association.details(after)
         if any(terms(strip_history_age_prefix(latest)) & terms(e) for e in echoes):
@@ -1300,7 +1303,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == READING:
         return impression_reply(result, detail)
     if guidance == independent_association.NOTICE:
-        return independent_association.notice_reply(result)
+        return independent_association.notice_reply(result, observation=latest)
     if guidance == independent_association.GUIDE:
         if not echoes:
             return personal_association.association_reply(result, [], unsolicited=True)

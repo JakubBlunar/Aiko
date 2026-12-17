@@ -63,8 +63,14 @@ def reply(root, client, args, db, world, question, *, mode="replace", registry=N
                         on_tool_result=lambda name, _, ok: calls.append((name, ok)))
     if registry:
         runner.set_tool_registry(registry)
+    routes = []
+
     def seeded(send):
         def call(messages, options=None, **kwargs):
+            latest = messages[-1].get("content") if messages else None
+            routes.append({"surface": kwargs.get("surface", "chat"),
+                           "scoped": isinstance(latest, str)
+                           and latest.startswith(question + "\n\n[")})
             return send(messages, options={**(options or {}), "seed": args.seed}, **kwargs)
         return call
 
@@ -72,7 +78,8 @@ def reply(root, client, args, db, world, question, *, mode="replace", registry=N
           patch.object(client, "chat_with_tools", seeded(client.chat_with_tools))):
         result = runner.run(session_key="fiction:room", user_text=question)
     assert result.assistant_message_id and not result.aborted
-    print(json.dumps(dict(question=question, calls=calls, reply=result.text,
+    assert db.get_message_row(result.assistant_message_id).content == result.text
+    print(json.dumps(dict(question=question, calls=calls, reply=result.text, routes=routes,
                           tokens=result.usage.prompt_tokens)), flush=True)
     return result.telemetry.system_prompt, result.text
 

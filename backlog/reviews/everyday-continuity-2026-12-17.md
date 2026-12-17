@@ -131,3 +131,50 @@ request for one step look like a model failure.
 
 510 tests and 20 subtests passed. These are checks of adjacent replies,
 not evidence of long-term learning or spontaneous everyday frequency.
+
+
+## 22–24. Optional connections in ordinary news
+
+Used `python -m scripts.personal_connection_replay` with groups
+`competition`, `reactions`, `fresh-reactions` and `transfer`, same seeds.
+The runner now checks saved text and reports model routes. The first
+group includes a populated index and competing statements. The others
+isolate a single verified statement. Selection and reply are scored
+separately. No changes to retrieval thresholds, learning or the live database.
+
+22. **Who remembered what.** Both populated pencil-kit replies imagined
+    drawing birds without giving the giver credit for remembering. Ties
+    stayed unmarked in both insertion orders and could still inspire an
+    idea. Explicit explanations can be welcomed. Both clay explanations
+    got credit. One camera and one telescope reply at 127 still put the
+    use on the giver's side, including a guess about visibility. Several
+    thanks sounded alike. The unrelated pivot got no marker, although one
+    reply volunteered an unsupported scene.
+23. **Description and contact.** The original clay, wood and wool answers
+    included holding something, feeling it or setting it down. Final pairs
+    imagined a use or welcomed the thought without claiming actual touch.
+    Wood had no retrieval marker on either run. The ordinary gift guidance
+    still applied. One wool reply implied an earlier imagined scarf.
+    These tests do not confirm inventory, actions or a new saved memory.
+24. **What caught her attention.** An incidental find used the structured
+    observation reader rather than the ordinary news instruction. Both
+    crane reactions now mention flight. A complete opinion about a book
+    no longer gets an extra "Like" prefix. One checklist draft claimed
+    Mira had described wings. The existing filter kept that out, leaving
+    a generic reply. The other seed compared the checklist to a map.
+
+Across the final selections there were 44 adjacent-turn cases, 19
+personal-connection cases and ten hypothesis batches per seed. With
+two seeds that's 126 saved conversation replies and 20 worker batches.
+These are reviewed examples, not an accuracy estimate or 24 closures.
+
+## Combined verification
+
+The dependency selector reached over 16,000 tests through common chat
+modules. The focused run across all 22 changed files covered the worker,
+comparison readers, support, relationship, associations, prompt assembly
+and tool turns. 1,310 tests and 41 subtests passed. 15,128 tests were
+deselected. One Starlette test client deprecation warning. The separate
+personal news run passed 346 tests. Lint, web type checks, whitespace
+and documentation links passed. No live conversations or settings used
+as fixtures.

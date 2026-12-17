@@ -714,6 +714,15 @@ Two introductions in one message can also flag an ambiguous first
 name in the next update. An earcon in an otherwise supported reaction
 is stripped before the quote check.
 
+When someone reports getting Aiko something, she can imagine its use.
+The report alone leaves physical contact and the giver's motive open.
+An earlier interest can be relevant without establishing that the giver
+remembered it. A brief reaction to a find can also use a visible interest
+of Aiko's in the [observation reader](../app/core/conversation/independent_association.py).
+The reader still checks for claims of personal access. An earlier open
+commitment keeps its own rules. No new retrieval or generation pass is
+needed for these distinctions.
+
 Either account can put a date before or after the event. An explicit
 reference to the same object with the same actor and action can support a
 conditional conflict. Repeating an object alone does not establish that

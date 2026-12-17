@@ -25,6 +25,11 @@ NOTICE = (
     "curious, give your own response to the detail, or picture a fresh image if that "
     "adds something. Make clear when you are imagining. No need to ask a question."
 )
+INTEREST_CONTRACT = (
+    'Return {"reaction":"a personal response of 4 to 7 words"}. What appeals to '
+    'you about this find? Use a specific word or two from their description. '
+    'The earlier remark is optional. No history, personal access, contents or tags.'
+)
 NOTICE_CONTRACT = (
     'Return JSON with "reaction": how does that detail strike you? One personal '
     'response or an honest question in 3 to 9 words. No guess about events, causes, '
@@ -157,13 +162,24 @@ def notice(text):
     return NOTICE
 
 
-def notice_reply(value):
+def notice_reply(value, *, observation=""):
     data = value if isinstance(value, dict) else {}
     reaction = _line(data.get("reaction")).rstrip(", ")
     sensory = r"^(?:(?:it|that|this) )?(?:look|sound)(?:s|ed) like "
-    if re.match(sensory, reaction, re.I):
+    appraisal = re.fullmatch(r"(?:it|that|this) sounds like (?:a|an) "
+                             r"(?:great|wonderful|lovely|exciting|interesting) "
+                             r"(?:discovery|find|idea)[.!]?", reaction, re.I)
+    if not appraisal and re.match(sensory, reaction, re.I):
         reaction = re.sub(sensory, "I imagine ", reaction, flags=re.I)
-    if re.match(r"^(?:an?|like|I imagine)\b", reaction, re.I):
+    # An article can start a complete opinion about the reported object.
+    # Keep it subject to the same length and claim checks as any other reaction.
+    opinion = re.fullmatch(
+        r"(an? [\w-]+)(?: (?:about|on|for) [\w -]{1,42})? (?:is|sounds|seems) "
+        r"(?:perfect|lovely|wonderful|interesting|great|useful|fun|exciting)[.!]?",
+        reaction, re.I)
+    if (re.match(r"^(?:an?|like|I imagine)\b", reaction, re.I)
+            and not (opinion and re.search(r"\b" + re.escape(opinion[1]) + r"\b",
+                                           observation, re.I))):
         # A model may put its invented image in the reaction field.
         return (personal_association.imagined_comparison(reaction)
                 or "That caught my attention too.")

@@ -94,3 +94,21 @@ def everyday_scope(text, prior, answer):
             return ("React in a few words to the event itself. Let their usual tastes "
                     "stand. No labels, plans or assumptions about other people.")
     return ""
+
+
+def gift_scope(text):
+    """News about a gift alone supplies neither sensory access nor the giver's motive."""
+    if ("?" in text or not re.fullmatch(
+            r"(?:I remembered [^.!?]{2,100},? so )?I(?:['’]ve| have| just)? "
+            r"(?:bought|brought|got|made|ordered|picked up|sent) you "
+            r"(?:an?|some|this|these|the|your) "
+            r"[^.!?]{1,140}[.!]*", text, re.I)
+            or re.search(r"\b(?:not|if|unless|instead|pretend|imagine|might|maybe|"
+                         r"could|anyway|except|never|but)\b", text, re.I)):
+        return ""
+    motive = re.search(r"\bI (?:remembered|knew|thought|wanted|hoped)\b|\bbecause\b", text, re.I)
+    return ("Speak directly to them in the present. React to the news in one short sentence. "
+            "You have a description only. No narration, actions or physical sensations. "
+            "If you picture a use, make it clear you're imagining it. "
+            + ("You can acknowledge what they said about their thinking." if motive else
+               "Speak for yourself only. Leave their thinking and memory open."))

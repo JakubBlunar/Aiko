@@ -168,11 +168,30 @@ def fresh_reactions(root, client, args, embedder):
         assert check(root, client, args, embedder, label, earlier, news, True)
 
 
+def transfer(root, client, args, embedder):
+    """New wording for a giver's intent, a material and information about an interest."""
+    for label, earlier, news in (
+        ("wood", "I enjoy carving little wooden animals.",
+         "I brought you some smooth wood for carving little animals."),
+        ("wool", "I love knitting scarves with wool.",
+         "I remembered you love knitting scarves with wool, so I got you this yarn."),
+        ("found", "I like looking for fossils on the coast.",
+         "I found a book about looking for fossils on the coast."),
+        ("list", "I like identifying butterflies.",
+         "I found a checklist for identifying butterflies."),
+    ):
+        # The carving paraphrase misses the conservative threshold. It
+        # tests whether ordinary news alone can stay grounded.
+        assert check(root, client, args, embedder, label, earlier, news, label != "wood")
+
+
 def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     group = os.environ.get("AIKO_REPLAY_GROUP", "paraphrase")
     with local_transport():
+        if group == "transfer":
+            return transfer(root, client, args, embedder)
         if group == "competition":
             return competition(root, client, args, embedder)
         if group == "reactions":

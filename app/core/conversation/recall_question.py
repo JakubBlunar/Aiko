@@ -2,7 +2,7 @@
 import re
 
 from app.core.conversation.exchange_context import (
-    everyday_scope, recent_exchange, relationship_scope,
+    everyday_scope, gift_scope, recent_exchange, relationship_scope,
 )
 from app.core.conversation.namesake import name_question
 from app.core.conversation.perspective_sources import terms
@@ -134,6 +134,8 @@ def _scope(question, concepts, messages, recalled):
                        "how you feel about one known feature. Leave their reasons open. "
                        "You have no visual feed. Skip light, appearance and atmosphere."
                        if connection else ""))
+        if "Earlier commitment only." not in system and (gift := gift_scope(question)):
+            return gift
         if connection and "?" not in question:
             if "Earlier commitment only." in system:
                 return ("React briefly to the news itself. The earlier intention may matter "
