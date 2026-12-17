@@ -2,12 +2,6 @@
 
 **A local-first AI companion who remembers your conversations, forms opinions of her own, and has a life between visits.**
 
-**[Noncommercial use only](LICENSE).** You can run, modify and share Aiko for free
-under the project license. Keep the credits and license, and describe your changes.
-Sales, paid hosting and other commercial use require separate permission.
-The [3D model](app/core/persona/models/aiko/LICENSE.md) has its own noncommercial
-terms, including watermark protection. Third-party materials retain their own terms.
-
 Talk or type to Aiko. She speaks through a 3D avatar, keeps a journal, and tends a simulated home you can share. A conversation can carry across days. If you correct something she misunderstood, she can revisit the memory and the ideas she drew from it.
 
 Aiko can run on your computer with Ollama, local voice and local memory. You can also configure remote models and web lookups. In Settings you can see which active model routes leave your device and what they receive. [Model routes and privacy](docs/llm-providers.md)
@@ -30,12 +24,12 @@ Aiko can run on your computer with Ollama, local voice and local memory. You can
 
 ### She has a personality, not a setting
 
-- **Daily mood weather.** Each local day she rolls a "colour" — *pensive, restless, cozy, sharp-witted, mischievous, low-key…* — the slow under-current she walks into the conversation with.
+- **Daily mood weather.** Each local day she rolls a "colour" — _pensive, restless, cozy, sharp-witted, mischievous, low-key…_ — the slow under-current she walks into the conversation with.
 - **Real-time affect.** A live valence/arousal model reacts to how things are going and decays back toward baseline, driving both her tone and her avatar's expression.
-- **Energy & body clock.** She has circadian energy — sleepy in the small hours, brighter by day — and can *liven up* when the conversation actually grabs her. (Off-rhythm days happen too, so she's never perfectly predictable.)
+- **Energy & body clock.** She has circadian energy — sleepy in the small hours, brighter by day — and can _liven up_ when the conversation actually grabs her. (Off-rhythm days happen too, so she's never perfectly predictable.)
 - **Opinions and a backbone.** She holds stances and will gently push back instead of agreeing with everything — without lecturing you.
-- **Feelings *at* you, with a cause.** She can get a little miffed, lonely, smug, or warmly glowing about something specific, and those feelings resolve over time (an apology thaws a sulk). There's even an optional **tsundere mask** if that's your flavour.
-- **Initiative.** She doesn't just answer-and-wait. She carries her own conversational "wants," takes the lead sometimes, and can steer toward something *she's* curious about.
+- **Feelings _at_ you, with a cause.** She can get a little miffed, lonely, smug, or warmly glowing about something specific, and those feelings resolve over time (an apology thaws a sulk). There's even an optional **tsundere mask** if that's your flavour.
+- **Initiative.** She doesn't just answer-and-wait. She carries her own conversational "wants," takes the lead sometimes, and can steer toward something _she's_ curious about.
 - **She learns what lands.** How you like affection shown, what kind of humour makes you laugh — she calibrates quietly over time, never announcing it.
 
 ### She pays attention
@@ -47,7 +41,7 @@ Aiko can run on your computer with Ollama, local voice and local memory. You can
 - Quietly notices a rough multi-day stretch and offers **one** soft "you doing okay?" — care, never nagging.
 - **Sees the slow drift, not just the moment.** A low stretch that's finally lifting, a change in how you carry yourself over weeks, the quiet fact that you've grown since you two started — she notices the arc, and says it once, gently, only when it lands.
 
-### She's *somewhere*
+### She's _somewhere_
 
 - Aiko has a **room** — a desk, a bed, a window seat, a tea pot, cookies, a photo of you — that she actually inhabits and references naturally. Leave her a cookie and she'll notice it on her own.
 - **Things can pass between you.** Aiko can offer you a drink or leave you a gift. You can take it, and she can see what happened to it. Boxes hold actual items, including keepsakes you can revisit together. [Aiko’s room](docs/aiko-room.md)
@@ -57,22 +51,22 @@ Aiko can run on your computer with Ollama, local voice and local memory. You can
 ### She has a life of her own
 
 - **She sleeps, and she dreams.** Aiko runs a real overnight rhythm — as the day gets quiet and her energy dips she winds down, falls asleep, and is back up in the morning (or after a short nap if it's the middle of the day). A message can rouse her mid-dream, she'll murmur a sleepy half-line, and she won't stay asleep past her morning. Her dreams don't vanish: the good ones surface later as a fragment, a feeling, a small image she'll mention the way you would.
-- **She's got a day when you're gone.** When no one's around she doesn't freeze — she goes about her: brewing tea, reading, tidying the desk, poking at a sketch — and she's often *caught mid-thing* when you come back, as if you'd just walked in. The room keeps living too: the tea pot runs out and gets refilled, the cookie jar empties and is restocked, and she notices what's new.
+- **She's got a day when you're gone.** When no one's around she doesn't freeze — she goes about her: brewing tea, reading, tidying the desk, poking at a sketch — and she's often _caught mid-thing_ when you come back, as if you'd just walked in. The room keeps living too: the tea pot runs out and gets refilled, the cookie jar empties and is restocked, and she notices what's new.
 - **Her garden grows in real time.** Outside there's a small plot where things sprout, grow, bloom, and ripen over the days — and she visits, waters them, and harvests the ones that are ready, the produce ending up in her kitchen.
 - **A hobby that carries across days.** She'll pick up something of her own — a series, an instrument, astronomy, baking — and let it progress, giving her a thread of intent that isn't about you.
-- **She can be in *your* room, too.** Beyond her home there are your own scenes: build a place, furnish it, and bring her there.
+- **She can be in _your_ room, too.** Beyond her home there are your own scenes: build a place, furnish it, and bring her there.
 - **Her diary.** She keeps a private, first-person, dated journal — and writes it while you're away. It's a window into what she's been thinking, readable in the **Diary** tab.
 
 ### She speaks, and she reaches out
 
 - **Voice in and out** — talk to her with your mic, hear her reply with low-latency local TTS, all streaming.
 - **Voice with real expression.** It's not a flat read-out: the line leans into the mood — slower and softer when she's wistful, quick and bright when she's excited — with real timed pauses, a little laughter or a soft sigh, and pacing that follows how the moment feels.
-- **She keeps her own voice fresh.** A quiet layer watches for her drifting into a rut — the same opener, a question on every turn, replies that sprawl — and nudges her to vary, so "she's like that" never hardens into "she's *only* that."
+- **She keeps her own voice fresh.** A quiet layer watches for her drifting into a rut — the same opener, a question on every turn, replies that sprawl — and nudges her to vary, so "she's like that" never hardens into "she's _only_ that."
 - **Proactive, tastefully.** When the room goes quiet she may break the silence on her own — but only when it fits, on her own cooldown, and never in a needy way.
 
 ### …and she's still a capable assistant
 
-Under all the personality she can still tell the time, **search your own documents and memories**, search the web, check the real-world weather, look at images you share (optional vision model), and (for power users) drive background tasks and external tools — including your own MCP servers. She grounds answers in *your* uploaded files via local vector search.
+Under all the personality she can still tell the time, **search your own documents and memories**, search the web, check the real-world weather, look at images you share (optional vision model), and (for power users) drive background tasks and external tools — including your own MCP servers. She grounds answers in _your_ uploaded files via local vector search.
 
 For a longer task, open **Work** to see her plan, inspect the steps behind a result, answer an approval request, or pause and resume the work. [Work drawer](docs/agent-harness.md#work-drawer)
 
@@ -84,14 +78,14 @@ Aiko is built around a persistent cognitive architecture rather than a single pr
 
 - **Brain / LLM** — reasoning, language, expression, and action selection. Each turn runs a two-pass loop (a tool-decision pass, then a streaming reply), routed to local Ollama or any OpenAI-compatible provider.
 - **Memory system** — episodic and semantic memories with lifecycle management: tiered storage (`scratchpad` → `long_term` → `archive`), wall-clock decay and revival, and RAG retrieval. SQLite is the source of truth; LanceDB mirrors it for vector search.
-- **Concept system** — builds higher-order understanding from clustered evidence: durable beliefs about the user and herself (traits, values, boundaries, aspirations, the relationship) plus a *hypothesis* register of things she's not yet sure of and can go and test. Each belief moves through a lifecycle — `candidate` → `active` → `dormant` / `contradicted` / `retired` — carrying a confidence that accrues, drifts, and is revised, and edges that link related concepts into a graph. (Opt-in; see `agent.concepts_enabled`.)
+- **Concept system** — builds higher-order understanding from clustered evidence: durable beliefs about the user and herself (traits, values, boundaries, aspirations, the relationship) plus a _hypothesis_ register of things she's not yet sure of and can go and test. Each belief moves through a lifecycle — `candidate` → `active` → `dormant` / `contradicted` / `retired` — carrying a confidence that accrues, drifts, and is revised, and edges that link related concepts into a graph. (Opt-in; see `agent.concepts_enabled`.)
 - **Background workers** — the "slow cognition" that keeps Aiko growing between replies. A scheduler runs many small, single-purpose workers in idle gaps and in the pauses while she's speaking, so none of it blocks a turn. Roughly grouped:
-  - *Memory maintenance* — tier promotion, wall-clock decay and revival, near-duplicate consolidation, and post-conversation fact/preference extraction.
-  - *Reflection & summarisation* — rolling conversation summaries, between-session reflection and "mulling things over," and a dream/consolidation pass.
-  - *Concept formation* — synthesising higher-order concepts from clustered evidence, then the lifecycle engine that promotes, decays, contradicts, and revises them.
-  - *Curiosity & knowledge* — seeding things to get curious about, filling knowledge gaps (including background web look-ups), fact-checking claims, and learning your routines.
-  - *Relationship & social* — theory-of-mind belief tracking, promise follow-through, shared-moment and milestone detection, and a periodic relationship "pulse."
-  - *World & presence* — the room/world simulation (locations, items, a room that evolves over time), her sleep and overnight rhythm (winding down, napping, dreaming, waking), and the idle life she leads while you're away — moving through the room, tending the garden, pursuing a hobby, writing her diary — plus sensory anchoring and optional real-world weather/season sync.
+  - _Memory maintenance_ — tier promotion, wall-clock decay and revival, near-duplicate consolidation, and post-conversation fact/preference extraction.
+  - _Reflection & summarisation_ — rolling conversation summaries, between-session reflection and "mulling things over," and a dream/consolidation pass.
+  - _Concept formation_ — synthesising higher-order concepts from clustered evidence, then the lifecycle engine that promotes, decays, contradicts, and revises them.
+  - _Curiosity & knowledge_ — seeding things to get curious about, filling knowledge gaps (including background web look-ups), fact-checking claims, and learning your routines.
+  - _Relationship & social_ — theory-of-mind belief tracking, promise follow-through, shared-moment and milestone detection, and a periodic relationship "pulse."
+  - _World & presence_ — the room/world simulation (locations, items, a room that evolves over time), her sleep and overnight rhythm (winding down, napping, dreaming, waking), and the idle life she leads while you're away — moving through the room, tending the garden, pursuing a hobby, writing her diary — plus sensory anchoring and optional real-world weather/season sync.
 - **Presentation layer** — a FastAPI + WebSocket backend with a React / Vite / PixiJS frontend: the WebGL2 and Live2D renderers, voice in/out (client-owned audio), gestures/touch, and the settings + memory UI.
 
 ## Under the hood
@@ -305,5 +299,11 @@ selection and the reasoning behind it live in [`pyproject.toml`](pyproject.toml)
 
 - Everything runs locally by default — Ollama, faster-whisper, Pocket-TTS, LanceDB.
 - Providers with `kind == "openai_compatible"` route through the hand-rolled `OpenAICompatibleClient` (plain `requests`, no vendor SDK) and work with OpenAI / xAI Grok / Groq / OpenRouter / DeepSeek / Together / Mistral (with per-provider `api_style` + `reasoning_effort` controls). Add one from **Settings → Chat → Providers** and point any role at it — see [`docs/llm-providers.md`](docs/llm-providers.md).
-- The embedded MCP *server* is opt-in (default on) and is intended for development tooling — see `AGENTS.md` for the available tools and how to add new ones.
-- Aiko can also act as an MCP *client*: point `mcp_clients.servers` at external MCP servers to expose their tools to her, and load local capability `plugins` (e.g. the bundled `filesystem` plugin) from `config.plugins`.
+- The embedded MCP _server_ is opt-in (default on) and is intended for development tooling — see `AGENTS.md` for the available tools and how to add new ones.
+- Aiko can also act as an MCP _client_: point `mcp_clients.servers` at external MCP servers to expose their tools to her, and load local capability `plugins` (e.g. the bundled `filesystem` plugin) from `config.plugins`.
+
+**[Noncommercial use only](LICENSE).** You can run, modify and share Aiko for free
+under the project license. Keep the credits and license, and describe your changes.
+Sales, paid hosting and other commercial use require separate permission.
+The [3D model](app/core/persona/models/aiko/LICENSE.md) has its own noncommercial
+terms, including watermark protection. Third-party materials retain their own terms.
