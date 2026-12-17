@@ -95,7 +95,35 @@ def test_finished_turn_only_compares_visible_hits_without_changing_the_prompt(pa
     assert (first.use_count, second.use_count) == before
     group = review(db._get_conn())["memory_groups"]
     assert group["outcomes"] == {"would_add": 1}
+    assert group["changes_by_kind"] == {"plan": 1}
+    assert group["live_linked"] == 0 and group["linked_delta"] == 1
+    assert group["estimated_token_delta"] > 0
     example, = group["examples"]
     assert example["anchor"] == first.id and example["candidate"] == second.id
     assert "Thursday" not in json.dumps(group)
     assert not review(db._get_conn(), examples=0)["memory_groups"]["examples"]
+
+
+def test_strong_direct_fallback_and_ordinary_coverage(pair):
+    db, store, first, second, rag, query, hits = pair
+    other = store.add("An unrelated observation.", "event", query, skip_dedupe=True)
+    hits.insert(0, rag._memory_to_hit(other, score=.98))
+    result = compare_visible(rag, store, db, query, hits)
+    assert result["anchor_checks"] == ["incomplete", "linked"]
+    assert result["anchor"] == first.id and result["candidate"] == second.id
+    assert result["linked_delta"] == 1 and result["token_delta"] > 0
+    hits.append(rag._memory_to_hit(second, score=.75, expansion=True))
+    result = compare_visible(rag, store, db, query, hits)
+    assert result["live_linked"] == result["live_siblings"] == 1
+    assert not result["alternatives"] and "candidate" not in result
+    assert not first.use_count and not second.use_count
+
+
+def test_second_anchor_is_the_limit(pair):
+    db, store, _, _, rag, query, hits = pair
+    for i in range(2):
+        other = store.add(f"Different observation {i}.", "event", query, skip_dedupe=True)
+        hits.insert(0, rag._memory_to_hit(other, score=.99))
+    result = compare_visible(rag, store, db, query, hits)
+    assert result["anchor_checks"] == ["incomplete", "incomplete"]
+    assert "candidate" not in result

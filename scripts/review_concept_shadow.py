@@ -33,6 +33,9 @@ def review(db, *, limit=100, examples=5, session=None, version=None):
     walk_reasons = Counter()
     group_results = Counter()
     group_kinds = Counter()
+    checked = Counter()
+    changes_by_kind = Counter()
+    live_covered = extra_covered = token_delta = 0
     group_ms = []
     group_examples = []
     for aid, raw, uid, question, reply, stamp in rows:
@@ -41,6 +44,12 @@ def review(db, *, limit=100, examples=5, session=None, version=None):
         if group := rec.get("memory_groups"):
             group_results[group["status"]] += 1
             group_kinds.update(group.get("kinds", []))
+            checked.update(group.get("anchor_checks", []))
+            live_covered += group.get("live_linked", 0)
+            extra_covered += group.get("linked_delta", 0)
+            token_delta += group.get("token_delta", 0)
+            if group.get("candidate_kind") and group["status"] in {"would_add", "would_replace"}:
+                changes_by_kind[group["candidate_kind"]] += 1
             if "elapsed_ms" in group:
                 group_ms.append(group["elapsed_ms"])
             if group["status"] in {"would_add", "would_replace"} and len(group_examples) < examples:
@@ -86,6 +95,10 @@ def review(db, *, limit=100, examples=5, session=None, version=None):
             "adjacent_turn_leading_flex_ids_vs_live": dict(prefix_comparison),
             "median_shadow_ms": median(elapsed) if elapsed else None,
             "memory_groups": {"outcomes": dict(group_results), "kinds": dict(group_kinds),
+                              "anchor_checks": dict(checked),
+                              "changes_by_kind": dict(changes_by_kind),
+                              "live_linked": live_covered, "linked_delta": extra_covered,
+                              "estimated_token_delta": token_delta,
                               "p95_ms": sorted(group_ms)[math.ceil(len(group_ms) * .95) - 1]
                               if group_ms else None, "examples": group_examples},
             "examples": cases, "unchanged_control": unchanged}

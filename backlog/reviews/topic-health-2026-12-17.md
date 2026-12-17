@@ -96,3 +96,14 @@ both groups. Wanting a shady seat was a reason, a sister's design was
 the stated personal meaning, and an explanation of a different object
 left only the shared group. Tests also cover Aiko's own reason,
 hypotheticals, wrong speakers, and withdrawal of the later message.
+
+
+## 11. Ordinary and grouped recall
+
+54 checks passed. In `scripts.experience_shadow_replay` the local embedder
+ranked the reason first for "why" and Aiko's response first for "did you
+like", with both alternatives present. A controlled direct hit and one
+spare sibling slot would add 85 or 75 estimated tokens respectively.
+Neither alternative fit at zero spare tokens. The assembly test confirmed
+identical prompts and no extra usage. This measures selection, not reply
+quality or the frequency of useful alternatives in ordinary conversations.

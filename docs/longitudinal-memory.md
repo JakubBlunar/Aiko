@@ -175,12 +175,17 @@ No new memory, cluster assignment or concept evidence is created.
 
 On completed turns covered by the [concept selection pilot](concept-integration.md#reviewing-the-t3-concept-selection-pilot),
 the same local diagnostic can evaluate one additional linked memory.
-It uses the highest scoring fully visible direct hit above the expansion
-threshold and the existing query embedding. A candidate needs room within
+It starts with the highest scoring fully visible direct hit above the
+expansion threshold. When that yields no complete linked view, it can
+check one more qualifying direct hit. It reuses the query embedding.
+A candidate needs room within
 the estimated token and sibling limits or a weaker unpinned sibling it can
 replace. Incomplete views abstain. No live prompt, ranking or usage counters
 change. The comparison records IDs, roles, costs and outcomes in the existing
-512-turn history. It measures opportunities after the reply, so changes
+512-turn history. Version 2 compares how many linked neighbors ordinary
+recall already included with the estimated change in coverage and token
+cost for one alternative. An extra linked note need not improve a reply.
+It measures opportunities after the reply, so changes
 between assembly and review can affect eligibility.
 
 Run `python -m scripts.review_concept_shadow --examples 0` for aggregate
