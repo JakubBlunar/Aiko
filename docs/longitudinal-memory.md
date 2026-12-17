@@ -200,6 +200,13 @@ restart. Only assigned names persist as labels. A label worker checks
 that the same members and displayed title still belong to the topic
 before applying a draft, so a newer rename takes precedence.
 
+Run `python -m scripts.review_topic_health --limit 20` to compare each
+recent assignment with the topic center excluding that memory and its
+nearest assigned neighbors. One source message gets at most one neighbor
+vote. A different majority is a review signal only. Scores describe the
+current snapshot, not historical placement decisions. The report is
+read-only and runs outside conversation turns.
+
 ## Topic digest recall
 
 The label and digest workers sample up to eight and sixteen memories respectively.

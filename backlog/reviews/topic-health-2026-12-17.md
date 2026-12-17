@@ -37,3 +37,12 @@ Across five restarts an identical failed input waited 1, 2, 4, 8 and 8
 intervals. A source change restored eligibility. 141 tests and 22 subtests
 passed. Old counters lacked causes, so individual historical refusals
 cannot be classified retrospectively.
+
+
+## 5. Placement quality
+
+`python -m scripts.topic_placement_replay --seed 71` used qwen3-embedding:0.6b
+on nine fictional observations. Four of five neighbors favored music for
+a cello update. The report flagged a deliberate placement in gardening
+and left the music placement alone. Excluding the update, music scored
+0.941 and gardening 0.619. No database changes from scoring. 33 tests passed.
