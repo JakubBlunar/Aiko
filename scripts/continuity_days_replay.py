@@ -61,6 +61,25 @@ def plans():
             "Did we settle on a market visit? Did we actually go?"), (earlier,)
 
 
+def conditional_plans():
+    """Keep condition, strength and reported outcome distinct even with just notes."""
+    for label, place, condition, update in (
+        ("market", "market", "once the ferry reopens", "The ferry reopened on Monday."),
+        ("studio", "studio", "if the rain stops", "The rain stopped on Saturday."),
+    ):
+        question = f"Did we settle on a {place} visit? Did we actually go?"
+        plan = f"We'll visit the {place} {condition}."
+        for variant, first, last, expected in (
+            ("ready", plan, update, "conditional, visit unconfirmed"),
+            ("went", plan, f"We visited the {place} on Wednesday.", "conditional, went"),
+            ("idea", f"Maybe we could visit the {place} {condition}.", update,
+             "possibility, visit unconfirmed"),
+            ("other", f"My neighbors will visit the {place} {condition}.", update,
+             "no plan attributed to us"),
+        ):
+            yield Case(label + "_" + variant, expected, last), question, (first,)
+
+
 def projects():
     from scripts.memory_continuity_replay import long_windows
 
@@ -186,6 +205,7 @@ def proposals():
 
 
 GROUPS = {
+    "plans": conditional_plans,
     "CN72": proposals,
     "revisit": revisit,
     "delivery": delivery,

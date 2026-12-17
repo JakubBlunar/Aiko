@@ -5,7 +5,27 @@ import pytest
 
 from app.core.infra import timephrase
 from app.core.memory.memory_admission import admit_source_note
-from app.core.memory.reported_timing import plan_context
+from app.core.memory.reported_timing import collective_reminder, plan_context
+
+
+def test_collective_cues_only_use_selected_testimony():
+    def row(words, role="user"):
+        return SimpleNamespace(content=words, role=role)
+
+    plan = "We'll take the train once the line reopens."
+    idea = "Maybe we could take the train once the line reopens."
+    result = "We took the train on Tuesday."
+    assert not collective_reminder([
+        row(plan, "assistant"), row(result, "assistant"),
+        row("My friends will take the train once the line reopens."),
+        row("We'll be late if the bus breaks down."),
+        row("The line reopened on Monday."), row("Could we take the train?"),
+        row("I took the train on Tuesday."), row("We took a break."),
+    ])
+    both = collective_reminder([row(plan), row(idea), row(result)])
+    assert both.count("conditional group") == 1
+    assert "proposal tentative" in both and "past_event" in both
+    assert plan not in both and result not in both
 
 
 def verdict(text, proposed, *, quote=None, basis='reported'):

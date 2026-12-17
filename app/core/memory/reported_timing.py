@@ -116,6 +116,29 @@ _DONE_DAY = re.compile(
     r"(?P<day>(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)[.!]?", re.I)
 
 
+def collective_reminder(rows):
+    """Flag opportunities only in the new dialogue that fit the worker budget."""
+    reminders = []
+    for row in rows:
+        if row.role != "user":
+            continue
+        words = row.content.strip()
+        if shared_plan_kind(words) and not re.match(
+                r"(?:maybe )?we(?:['’]ll| will| could| might| may| should) "
+                r"(?:be|feel|know|seem|understand|need|probably)\b", words, re.I):
+            reminders.append(
+                "Consider the user's conditional group activity for later recall. If useful, "
+                "capture the user's full statement as one event with basis=reported. Quote the "
+                "whole line including the condition. Keep a proposal tentative. Preserve 'we' "
+                "without deciding who else it includes. The reply establishes no preference.")
+        elif words.lower().startswith("we ") and _DONE_DAY.fullmatch(words):
+            reminders.append(
+                "A dated report of what a group did can settle an earlier plan. If useful, "
+                "save the user's report as a past_event with basis=reported and quote their "
+                "whole message. Keep the group intact. Do not infer a link to another event.")
+    return " ".join(dict.fromkeys(reminders))
+
+
 def dated_action(candidate, rows, session, name):
     """Keep weekday testimony intact even if a proposal calculated a different date."""
     refs = candidate.get("evidence")

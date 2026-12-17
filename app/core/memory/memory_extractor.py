@@ -68,6 +68,7 @@ from app.core.memory.request_wording import immediate_changes, prepare_changes, 
 from app.core.memory.self_taste import taste_reminder
 from app.core.memory.name_scope import news_reminder
 from app.core.memory.activity_reports import feature_reminder, separate_aspirations
+from app.core.memory.reported_timing import collective_reminder
 
 
 log = logging.getLogger("app.memory_extractor")
@@ -612,6 +613,8 @@ class MemoryExtractor:
                     if reminder := news_reminder(selected):
                         parts.append(reminder)
                     if reminder := feature_reminder(selected):
+                        parts.append(reminder)
+                    if reminder := collective_reminder(selected):
                         parts.append(reminder)
                     if guide:
                         parts.append(

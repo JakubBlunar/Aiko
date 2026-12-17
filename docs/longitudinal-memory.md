@@ -51,6 +51,12 @@ lets the existing evidence resolver anchor it in the past. A confirmed
 outcome can have a different day from the plan. Readiness alone leaves
 completion unknown.
 
+The collector can highlight a group activity subject to a condition
+or a separate dated group action among the new turns. A suggestion
+remains tentative. The collector can pass and no action is scheduled.
+The reminder uses the existing extraction call and adds nothing to
+unrelated chat prompts.
+
 After checking the original messages, the reader can answer simple
 first-person reports directly in the listener's voice. Aiko can say
 “You mailed the invitation on Friday.” A speaker who forgot the day

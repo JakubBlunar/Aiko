@@ -51,3 +51,25 @@ interpretation. Ordinary support remains Aiko's choice.
 CN69 and J14 together passed 192 focused and 265 selected tests with
 345 selected subtests. The latter included the normal turn runner,
 implicit need and the factual readers. Lint passed.
+
+## CN87 · Remember the plan without assuming the visit
+
+[Continuity replay](../../scripts/continuity_days_replay.py) with
+`AIKO_SEPARATE_CHATS=1` and `AIKO_REPLAY_GROUP=plans` uses two collection
+windows and a later normal turn from notes, full history or an empty
+archive. The two locations each have a prerequisite update, an explicit
+visit, a suggestion and a separate group of visitors.
+
+At 127 the market proposal described Aiko's supposed preference instead
+of the plan. It was refused. The collector also skipped the visit.
+Notes alone answered four of the six first-person cases. A reminder
+on eligible new turns now highlights the speaker's own conditional
+activity or separate dated result. It adds no calls and admits nothing
+by itself. The wording excludes common state predictions.
+
+At both 71 and 127 all six first-person cases kept their conditions
+or tentative status and only the two actual visits supplied completion,
+with both notes and full history. These are repeated fixtures. An
+unrelated visitor control at 71 exposed an actor error in storage.
+That test and the empty archive need separate checks. No change to
+reminders, commitments or Aiko's choice to take an action.
