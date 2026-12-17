@@ -49,6 +49,22 @@ def test_no_insert_in_a_different_turn_or_other_tool_flow():
         assert with_recall_scope(messages, line) is messages
 
 
+@pytest.mark.parametrize("tool", ["recall", "conversation_history"])
+def test_missing_day_is_not_a_denial_or_the_message_date(tool):
+    q = "Did I mention which day my rehearsal was? What happened?"
+    query = dict(role="user", content=q)
+    calls = dict(role="assistant", tool_calls=[{"name": tool}])
+    for result in ('{"error":"unavailable"}', '{"hits":[]}'):
+        messages = [query, calls, dict(role="tool", name=tool, content=result)]
+        updated = with_recall_scope(messages, q)
+        assert "day or what happened" in updated[0]["content"]
+        assert updated[1:] == messages[1:] and query["content"] == q
+    prior = dict(role="user", content="At my rehearsal I tried a new bow.")
+    guidance = with_recall_scope([prior, query], q)[1]["content"]
+    assert "Ignore message dates" in guidance and "explicit denial" in guidance
+    assert "don't remember which day" in guidance
+
+
 @pytest.mark.parametrize(("subject", "label", "visible", "expected"), [
     ("user", "Once tried gliding.", True, True),
     ("relationship", "We discussed gliding.", True, True),

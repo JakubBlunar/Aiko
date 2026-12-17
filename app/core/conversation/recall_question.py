@@ -233,10 +233,23 @@ def _scope(question, concepts, messages, recalled):
                 "A one-time success says nothing about continuing. A stop request rules out "
                 "mutual agreement. Leave your past wishes open without your own statement. "
                 "No new proposals. Address them as you.")
-    if day_question(question):
-        return ("Give the day and event in their own account, keeping any doubt about the "
-                "day. If missing, simply say you don't remember. A gap can't establish "
-                "what they never mentioned. Omit your own earlier guesses.")
+    if day := day_question(question):
+        # A topic match can guide emphasis, never establish a fact. The user
+        # question itself and assistant tool calls are not earlier accounts.
+        event = day["event"].casefold()
+        mentioned = any(
+            m.get("role") in {"system", "user", "tool"} and isinstance(m.get("content"), str)
+            and m["content"] != question and event in m["content"].casefold() for m in messages)
+        missing = ("Otherwise say 'I don't remember which day.' If you lack both details, "
+                   "simply say 'I don't remember.' Stop there. No guesses about past conversations."
+                   if mentioned else
+                   "For a gap, speak only about your own recall. If both details are missing, "
+                   "simply say you don't remember the day or what happened. Stop there. "
+                   "No guesses about past conversations.")
+        return (f"Answer only about the {day['event']}. Ignore message dates, which tell you "
+                "when you talked. Start with what they reported doing, if known. Keep any "
+                "doubt or explicit denial. Give the day only if they dated the event itself. "
+                + missing)
     if name_question(question):
         return ("Use only a description supplied with that event. If you can't recover one, "
                 "just say you can't tell who they meant. A first name alone leaves it open.")

@@ -73,6 +73,10 @@ An uncertain weekday for a named occasion cannot by itself support
 an additional booking or the next occurrence. A complete quoted
 day correction in a past-event proposal can survive an unfamiliar
 correction label. The original account supplies the wording.
+When the user asks for both the day and the story, reply guidance
+separates the event date from the message timestamp. An earlier mention
+can help recover a partial answer. An empty or unavailable lookup leaves
+what the person previously disclosed open.
 
 The merge check compares cited explanations even when the collector calls
 them facts. An added reason can coexist with the original. A correction can

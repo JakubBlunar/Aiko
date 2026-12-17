@@ -44,6 +44,9 @@ describes its dated baseline; it is not a specification of the latest code.
 
 ## Reviews
 
+- [What the archive can answer, 17 December](reviews/recall-gaps-2026-12-17.md)
+  checks partial recall, missing evidence and delayed questions.
+
 - [Independent thinking and personal continuity, 16 December](reviews/independent-thinking-2026-12-16.md).
   Fifty checks across choices, curiosity, relationships, recall and
   evidence use. The final section prioritizes the remaining gaps.
