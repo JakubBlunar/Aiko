@@ -90,3 +90,85 @@ def test_refused_claim_and_empty_result_are_different(tmp_path):
         with history(tmp_path / f"{i}.db", client, "fake") as (worker, _, _, _):
             with patch.object(client, "chat_stream", return_value=iter([raw])):
                 assert worker.run()["failures"] == {expected: 1}
+
+
+def test_read_only_review_separates_mapping_from_support_and_counts(tmp_path):
+    import json
+    from scripts.topic_health_replay import inspect_snapshot
+    from app.core.memory.pattern_accounting import PREFIX
+
+    path = tmp_path / "report.db"
+    client = _FakeOllama("Mira painted a moth on the lantern.")
+    with history(path, client, "fake") as (worker, cluster, store, kwargs):
+        assert worker.run()["written"] == 1
+        kwargs["kv_set"](PREFIX + "fiction", json.dumps({
+            "links_plans_absent": 2, "irrelevant": 13,
+        }))
+        kwargs["kv_set"]("aiko.topic_label.1", json.dumps({"user_pinned": True}))
+        report = inspect_snapshot(path)
+        assert report["digest_coverage"] == {"full": 1}
+        assert report["assignment"]["assigned"] == 4
+        assert report["labels"] == {"pinned": 1}
+        assert report["groups"]["collector"] == {"plans_absent": 2}
+        assert report["digest_inputs"]["alternative_sources"] == 1
+        assert "lantern" not in json.dumps(report).lower()
+        assert "fiction" not in json.dumps(report)
+        for mid in cluster.member_ids:
+            store.update(mid, relevance_until="2001-01-01T00:00:00Z")
+        report = inspect_snapshot(path)
+        assert report["digest_coverage"] == {"unusable": 1}
+        assert report["check_topics"] == [1]
+        assert report["digest_inputs"]["thin_after_filtering"] == 1
+        kwargs["kv_set"]("aiko.topic_digest_map", '{"1": 999}')
+        assert inspect_snapshot(path)["digest_coverage"] == {"missing": 1}
+
+
+def test_read_only_review_counts_only_current_failures(tmp_path):
+    from unittest.mock import patch
+    from scripts.topic_health_replay import inspect_snapshot
+
+    path = tmp_path / "counts.db"
+    client = _FakeOllama()
+    with history(path, client, "fake") as (worker, cluster, store, _):
+        with patch.object(client, "chat_stream", return_value=iter(['{"claims":'])):
+            worker.run()
+        report = inspect_snapshot(path)
+        assert report["retries"] == {"incomplete_json": 1}
+        assert report["digest_inputs"]["cooling"] == 1
+        store.update(cluster.member_ids[-1], content="Mira used the lantern at dusk.")
+        assert not inspect_snapshot(path)["retries"]
+
+
+def test_cli_counts_partial_digest_and_only_measured_shadow_deltas(tmp_path, monkeypatch, capsys):
+    import json
+    from scripts.review_topic_health import main
+
+    path = tmp_path / "partial.db"
+    client = _FakeOllama("Mira painted a moth on the lantern.")
+    with history(path, client, "fake") as (worker, _, store, kwargs):
+        assert worker.run()["written"] == 1
+        row = store.get(worker.digest_for_cluster(1))
+        receipt = row.metadata["summary_claims"]
+        claim = receipt["claims"][0]
+        missing = dict(claim, source_ids=[999], text="A separate note was lost.")
+        receipt = dict(receipt, claims=[claim, missing])
+        store.update(row.id, metadata={"summary_claims": receipt}, metadata_merge=True)
+        db = kwargs["kv_set"].__self__
+        for group in ({"version": 1, "status": "incomplete"},
+                      {"version": 2, "status": "would_add", "live_linked": 1,
+                       "candidate_kind": "shared_experience", "linked_delta": 1}):
+            uid = db.add_message("fiction:chat", "user", "A private question.")
+            aid = db.add_message("fiction:chat", "assistant", "A private reply.")
+            with db._get_conn() as conn:
+                conn.execute("INSERT INTO concept_selection_shadow VALUES(?,?,?)",
+                             (aid, uid, json.dumps({"memory_groups": group})))
+        monkeypatch.setattr("sys.argv", ["review", "--db", str(path), "--digest-minimum", "3"])
+        main()
+        output = capsys.readouterr().out
+        report = json.loads(output)
+        assert report["digest_coverage"] == {"partial": 1}
+        groups = report["groups"]
+        assert groups["comparisons_v2"] == groups["live_linked"] == groups["linked_delta"] == 1
+        assert groups["shadow_outcomes"] == {"incomplete": 1, "would_add": 1}
+        assert groups["changes_by_kind"] == {"shared_experience": 1}
+        assert "private" not in output and "lantern" not in output

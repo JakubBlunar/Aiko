@@ -173,6 +173,39 @@ and eight candidate links. Unavailable evidence or overflow marks a
 partial view. An empty view says nothing about whether an outcome occurred.
 No new memory, cluster assignment or concept evidence is created.
 
+Completed extractor windows add owner-scoped `links_*` counts to pattern
+intake. These distinguish unavailable and budget-omitted targets, empty
+windows, skipped or unconfirmed proposals, ambiguous literal matches,
+admission refusals, changes during embedding and actual writes. Offers
+count windows, outcomes count candidates or edges. They are diagnostic
+totals since instrumentation began. A missing proposal alone is not a
+missed opportunity. Pending writes carry their counts until completion.
+
+For short cited plans, comparisons also understand contracted commitments,
+first-person perfect tense, "managed to" and named results such as getting
+a piece of work finished. Grammar normalization is comparison-only. The
+link keeps the unmodified report. Finishing an application does not say it
+was submitted, and a bare pronoun does not identify a target.
+
+Shared experience groups can connect an earlier wish to a later action
+addressed to that speaker, and an action to the other speaker's explicit
+response naming the same object and action. The action is the anchor. An
+individual response does not imply a wish, motive or lasting taste. The
+read checks full first-person English receipts in a bounded window of 64
+memory IDs either side, including across sessions for one owner. It checks
+competitors around the response too. Ambiguous matches, bare pronouns,
+unsupported speakers and loose paraphrases stay separate. Members carry
+message time and subject separately from any event date on the memory.
+
+A personal significance group pairs a specific action with a separate
+later account by the same speaker. A stated reason must repeat the action
+and object. A statement that the named object mattered to the speaker
+has its own `meaning` role and does not explain the earlier decision.
+A purpose leaves success open. Competing actions, another speaker's
+interpretation, inferred notes and uncertain guesses do not qualify. The
+original action may also be in a shared experience group. These are
+read-time views, with no second evidence vote or new conversation cue.
+
 On completed turns covered by the [concept selection pilot](concept-integration.md#reviewing-the-t3-concept-selection-pilot),
 the same local diagnostic can evaluate one additional linked memory.
 It starts with the highest scoring fully visible direct hit above the
@@ -212,45 +245,28 @@ vote. A different majority is a review signal only. Scores describe the
 current snapshot, not historical placement decisions. The report is
 read-only and runs outside conversation turns.
 
+The same command reports installation-wide counts for eligible and assigned
+memories, title review, usable digest inputs, current retry reasons, collector
+links and recent shadow comparisons. Use `--db PATH` for another SQLite
+snapshot and `--digest-minimum N` to match a customized worker minimum
+(default 6). Only the placement sample uses `--limit`. The report reads
+stored evidence, emits counts, IDs and scores, and makes no model calls.
+
+`digest_coverage` separates every mapped digest into full, partial, unusable
+or missing using the ordinary recall checks at the reported time. Inspect
+`check_topics` for the affected IDs. `alternative_sources` counts topics
+with enough eligible sources despite losing their representative.
+`thin_after_filtering` means too little usable evidence for a new digest.
+Retry counts apply to unchanged inputs. Collector totals accumulate across
+windows while shadow counts cover only retained completed turns. Coverage
+and estimated token changes use version 2 comparisons.
+
 An automatic name with only generic words, or one supported by at
 most one sampled account despite repeated terms elsewhere, can get
 a second look within the label worker's usual batch. This English
 word-overlap check needs four distinct accounts. Another weak title
 leaves the old one in place. A completed review waits for a new
 fingerprint. A user-pinned name bypasses review.
-
-Completed extractor windows add owner-scoped `links_*` counts to pattern
-intake. These distinguish unavailable and budget-omitted targets, empty
-windows, skipped or unconfirmed proposals, ambiguous literal matches,
-admission refusals, changes during embedding and actual writes. Offers
-count windows, outcomes count candidates or edges. They are diagnostic
-totals since instrumentation began. A missing proposal alone is not a
-missed opportunity. Pending writes carry their counts until completion.
-
-For short cited plans, comparisons also understand contracted commitments,
-first-person perfect tense, "managed to" and named results such as getting
-a piece of work finished. Grammar normalization is comparison-only. The
-link keeps the unmodified report. Finishing an application does not say it
-was submitted, and a bare pronoun does not identify a target.
-
-Shared experience groups can connect an earlier wish to a later action
-addressed to that speaker, and an action to the other speaker's explicit
-response naming the same object and action. The action is the anchor. An
-individual response does not imply a wish, motive or lasting taste. The
-read checks full first-person English receipts in a bounded window of 64
-memory IDs either side, including across sessions for one owner. It checks
-competitors around the response too. Ambiguous matches, bare pronouns,
-unsupported speakers and loose paraphrases stay separate. Members carry
-message time and subject separately from any event date on the memory.
-
-A personal significance group pairs a specific action with a separate
-later account by the same speaker. A stated reason must repeat the action
-and object. A statement that the named object mattered to the speaker
-has its own `meaning` role and does not explain the earlier decision.
-A purpose leaves success open. Competing actions, another speaker's
-interpretation, inferred notes and uncertain guesses do not qualify. The
-original action may also be in a shared experience group. These are
-read-time views, with no second evidence vote or new conversation cue.
 
 ## Topic digest recall
 

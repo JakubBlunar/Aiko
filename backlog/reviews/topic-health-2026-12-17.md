@@ -107,3 +107,28 @@ spare sibling slot would add 85 or 75 estimated tokens respectively.
 Neither alternative fit at zero spare tokens. The assembly test confirmed
 identical prompts and no extra usage. This measures selection, not reply
 quality or the frequency of useful alternatives in ordinary conversations.
+
+
+## 12. Ongoing health snapshot
+
+The local digest worker replay and independent read-only SQLite checks
+reported one fully usable digest, one unusable mapping after expiry, and
+full coverage again after in-place repair. A paired thin topic skipped
+generation. The CLI fixture also distinguishes partial coverage, missing
+rows, stale retries, manually pinned labels, and old shadow receipts from
+v2 comparisons. These are aggregate measurements. They cannot reconstruct
+old collector decisions or establish live conversational quality.
+
+## Combined checks
+
+The shared dependencies reached 687 test files. The representative
+selection covered graph persistence, sources, workers, typed groups,
+collector admission, retrieval, selection and the topic web endpoints.
+959 tests and 22 subtests passed on that run. One old test expected an
+unconditional promise from a conditional update. A related bus test had
+the same expectation. Both failed identically on the starting revision
+`1e198f01` in disposable checkouts of the relevant tracked files. The
+test-only follow-up retains both conditional examples and adds
+unconditional controls. The promise worker is unchanged. The focused
+rerun passed 123 checks, including the health CLI. The affected selection
+for the final three test files passed all 71 cases.
