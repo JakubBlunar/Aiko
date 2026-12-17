@@ -1,6 +1,8 @@
 import { Hands, SpeechMouth, readingBook, rubDuration, speechActive } from "./activities";
 import { QuietMoments, stretchDuration, stretchPose } from "./quietMoments";
 import { Interactions } from "./interactions";
+import { SpeechGestures } from "./speechGestures";
+import { Expressions, applyExpression } from "./expressions";
 import {
   approach,
   clamp,
@@ -9,6 +11,7 @@ import {
   effects,
   gestures,
   hints,
+  isFacialCue,
   legacyExpressions,
   motions,
   overlays,
@@ -29,10 +32,12 @@ const has = (table: object, key: string) => Object.hasOwn(table, key);
 
 /** One instance per display. All action times are monotonic seconds, independent of RAF rate. */
 export class Director {
+  private expressions = new Expressions();
   private mouth = new SpeechMouth();
   private hands = new Hands();
   private quiet = new QuietMoments();
   private interactions = new Interactions();
+  private gestures = new SpeechGestures();
   private stretched = false;
   private stretch = stretchPose(0);
   private releasing?: { time: number; pose: ReturnType<typeof stretchPose> };
@@ -65,6 +70,7 @@ export class Director {
   private glanceUntil = 0;
   private waveFrame = 0;
   private waveWeight = 0;
+  private handsFree = 0;
   private nextShift = 0;
   private hipRest?: { start: number; end: number; side: number };
   private hipSide = 1;
@@ -106,6 +112,14 @@ export class Director {
 
   private block(name: string) {
     if (this.ctx.sleep === "asleep") return "asleep";
+    if (isFacialCue(name)) {
+      return this.interactions.busy ||
+        (this.arm && this.arm.name !== "wave" && this.arm.name !== "rest_chin") ||
+        this.hands.busy ||
+        readingBook(this.ctx)
+        ? "face busy"
+        : "";
+    }
     const i = seats.indexOf(name as Seat);
     if (i >= 0) {
       if (this.ctx.pinned) return "pose locked";
@@ -113,6 +127,8 @@ export class Director {
       if (i === this.destination) return "already selected";
     }
     const social = name === "sip_tea" || name === "giggle";
+    if (this.expressions.active && (social || ["rub_eyes", "hold_book", "stretch"].includes(name)))
+      return "face busy";
     if (social || ["rest_chin", "wave", "rub_eyes", "hold_book", "stretch"].includes(name)) {
       if (this.interactions.busy) return "hands busy";
       if (social && (this.ctx.reduced || this.arm || this.mouthBusy() || this.motion || this.reach))
@@ -164,6 +180,8 @@ export class Director {
     const index = seats.indexOf(name as Seat);
     if (index >= 0) {
       this.request(index, now);
+    } else if (isFacialCue(name)) {
+      this.expressions.start(name, now);
     } else if (has(motions, name)) {
       if (
         this.motion &&
@@ -277,14 +295,17 @@ export class Director {
     this.hands = new Hands();
     this.quiet = new QuietMoments();
     this.interactions.suspend();
+    this.gestures = new SpeechGestures();
     this.stretch = stretchPose(0);
     this.releasing = undefined;
     this.pageFocus = 0;
     this.mouth = new SpeechMouth();
+    this.expressions.clear();
     this.hipRest = undefined;
     this.hipAmount = 0;
     this.arm = this.motion = this.reach = this.hint = undefined;
     this.waveWeight = this.waveFrame = 0;
+    this.handsFree = 0;
     this.pulses.clear();
     this.last = undefined;
   }
@@ -371,6 +392,7 @@ export class Director {
     }
     const stretch = this.stretch;
     const raised = Math.max(...stretch.lift);
+    if (asleep || reading) this.expressions.clear();
     if (asleep) {
       this.pulses.clear();
       this.reach = this.hint = this.motion = undefined;
@@ -481,6 +503,7 @@ export class Director {
     const attention = ctx.attention === "user" || ctx.gazeClass === "user_eye_contact";
     const lookUp = listening || ctx.speaking || attention || this.glanceUntil > now;
     const settled = !asleep && !route && !fold && this.fold < 0.1 && !raised;
+    const facial = this.expressions.sample(now);
     const interaction = this.interactions.sample(now, {
       tea: ctx.activity === "making_tea" || ctx.activity === "drinking_tea",
       amused: reaction === "amused" && !this.expression && !tired && power > 0,
@@ -499,6 +522,7 @@ export class Director {
         !this.reach &&
         !this.hands.busy &&
         !this.mouthBusy() &&
+        !facial &&
         !face.candy,
       reduced: ctx.reduced,
     });
@@ -522,7 +546,8 @@ export class Director {
         book: free && reading,
         reading: reading && !lookUp,
         reduced: ctx.reduced,
-        tired: tired && !listening && !thinking && !this.arm && !this.motion && !this.reach,
+        tired:
+          tired && !facial && !listening && !thinking && !this.arm && !this.motion && !this.reach,
         manual: this.arm?.name === "rub_eyes" ? this.arm.start : undefined,
         canRub,
       },
@@ -548,6 +573,32 @@ export class Director {
       dt,
       0.22,
     );
+    // A selected reaction can own the arms for one beat. Keep its face
+    // when an existing hand pose, listening posture or reduced motion wins.
+    const freeArms =
+      free &&
+      !listening &&
+      !reading &&
+      !this.arm &&
+      !this.hands.busy &&
+      !this.reach &&
+      this.thinking < 0.12 &&
+      this.waveWeight < 0.05;
+    const usesHands =
+      facial &&
+      (facial.point > 0 ||
+        facial.shrug > 0 ||
+        facial.cheer > 0 ||
+        ["aha", "little_shrug", "cheer_on"].includes(facial.name));
+    const gesture = this.gestures.sample(
+      now,
+      dt,
+      ctx,
+      reaction,
+      drive * (tired ? 0.52 : 1),
+      freeArms && !usesHands,
+    );
+    this.handsFree = approach(this.handsFree, +freeArms, dt, 0.14);
     const waving = this.arm?.name === "wave";
     if (waving) this.waveFrame = clamp((now - this.arm!.start) * 24, 0, 120);
     this.waveWeight = waving ? 1 : approach(this.waveWeight, 0, dt, 0.085);
@@ -565,6 +616,7 @@ export class Director {
         !this.reach &&
         !this.pulses.size &&
         !this.expression &&
+        !facial &&
         !hint &&
         !ctx.gaze &&
         !windowView &&
@@ -638,6 +690,7 @@ export class Director {
       dt,
       !this.current &&
         !route &&
+        !usesHands &&
         !this.arm &&
         !raised &&
         !this.interactions.busy &&
@@ -736,6 +789,12 @@ export class Director {
     head[1] -= 6 * giggle + 2 * interaction.perk[1];
     body[0] += 2.8 * giggle + 2.3 * laugh + 1.2 * interaction.perk[1];
     body[2] += 3.2 * giggle;
+    if (gesture) {
+      const weight = Math.max(...gesture.lift) * gesture.strength;
+      body[2] += gesture.side * weight * (gesture.kind === "open" ? 0.7 : 2.5);
+      head[1] += gesture.side * weight * (gesture.kind === "offer" ? 4.5 : 1.2);
+      body[0] += weight * (gesture.kind === "heart" ? 2 : 1.3 * gesture.accent);
+    }
     if (motion?.name === "dh")
       body[1] += Math.sin((Math.PI * 2 * (now - motion.start)) / 2.983) * 1.6 * drive;
     const ears = this.pulses.get("ear_wiggle");
@@ -758,11 +817,24 @@ export class Director {
         calm
       );
     });
+    const accent =
+      ctx.reduced || ctx.listenPosture === "hold_still"
+        ? 0
+        : awake * clamp(power) * (1 - this.thinking);
+    if (facial) {
+      applyExpression(face, facial, speechActive(ctx));
+      body[0] += facial.lean * accent;
+      head[0] += facial.pitch * accent;
+      head[1] += facial.tilt * accent;
+      head[2] += facial.turn * accent;
+    }
     const blink = ["wink_left", "wink_right"].map((k) => {
       const wink = this.pulses.get(k);
       return Math.max(
         this.sleepy,
         eyesClosed,
+        facial?.close ?? 0,
+        k === "wink_left" ? (facial?.wink ?? 0) : 0,
         moment.close,
         interaction.close,
         stretch.close,
@@ -777,13 +849,15 @@ export class Director {
       outfit,
       face,
       blink,
-      expression: this.expression || override || effect,
+      facial,
+      expression: facial?.name || this.expression || override || effect,
       motion: motion?.name,
       wave,
       fold: this.fold,
       waveWeight: this.waveWeight,
       waveBlend: this.waveWeight * ease(wave / 12) * ease((120 - wave) / 12),
       interaction,
+      gesture,
       arm: rubbing > 0 ? "rub_eyes" : (interaction.name ?? this.arm?.name),
       chin: this.thinking,
       moment,
@@ -802,9 +876,15 @@ export class Director {
       armTime: ctx.reduced ? 0 : now,
       tail: tailPose,
       ear: (ears ? Math.sin(25 * (now - ears.start)) * 16 : 0) - this.sleepy * 13 + this.joy * 5,
-      eyes: this.eye.map(
-        (v, i) => (v * 0.84 - this.head[i] * 0.3) * (1 - this.pageFocus) + page[i] * this.pageFocus,
-      ),
+      handAccent: usesHands ? this.handsFree * accent : 0,
+      earAccent: facial ? facial.ears.map((v) => v * accent) : undefined,
+      eyes: this.eye.map((v, i) => {
+        const look =
+          (v * 0.84 - this.head[i] * 0.3) * (1 - this.pageFocus) + page[i] * this.pageFocus;
+        if (!facial || !accent) return look;
+        const offset = (i === 0 ? facial.x : facial.y) * accent;
+        return look * (1 - Math.abs(offset)) + offset;
+      }),
       hair: this.head.map((v, i) => (v - this.locks[i]) * calm),
       idle: asleep || tired ? "Drowsy" : listening ? "Listening" : "Resting",
       idleFrame: Math.floor(this.lastIdle * 24) % 288,

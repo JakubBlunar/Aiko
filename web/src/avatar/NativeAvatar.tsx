@@ -18,6 +18,7 @@ export interface Inspection {
   time?: number;
   offset?: number;
   angle: number;
+  portrait?: boolean;
   expression?: string;
   frame?: Frame;
   asset?: () => Promise<unknown>;
@@ -36,6 +37,7 @@ function snapshot(gaze?: [number, number]): Context {
     reaction: s.reaction,
     voice: s.voiceMode,
     speaking: s.ttsState === "speaking" || s.voiceMode === "speaking",
+    speechText: s.ttsState === "speaking" ? s.ttsText : undefined,
     amplitude: s.audioAmplitude,
     composing: s.composing,
     thinking: s.turnInProgress,
@@ -202,7 +204,7 @@ export function NativeAvatar({
             const ctx = snapshot(gaze);
             director.preview(inspect?.expression ?? ctx.previewExpression ?? "");
             const frame = director.sample(clock(), ctx);
-            draw(frame, inspect?.angle ?? 0, size.current);
+            draw(frame, inspect?.angle ?? 0, inspect?.portrait ? "portrait" : size.current);
             if (inspect) inspect.frame = frame;
             const state = display();
             const actions = enabled.current ? frame.available : [];

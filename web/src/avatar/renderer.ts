@@ -1,8 +1,11 @@
 import { makeBook } from "./book";
 import { makeCup, makeSteam, sipAngle } from "./teacup";
-import { Mixer, decode, bytes, type Rig } from "./mixer";
+import { Mixer, decode, bytes, position, type Rig } from "./mixer";
 import type { Frame } from "./director";
 import { ease } from "./catalogue";
+import { expressionDeltas } from "./expressions";
+import { fingerSkin } from "./fingerSkin";
+import { casualFit, hemMotion, type Fit } from "./crossedFit";
 
 import { visibleInOutfit, type Clothing } from "./wardrobe";
 
@@ -104,7 +107,19 @@ vec3 arc(vec3 a,vec3 b,float t,float radius){
   return (a+b)*(.5*t)+(b-a)*(.25*(radius+t*t/radius));
 }
 uniform vec4 stage;uniform vec3 travel;uniform vec4 view;uniform vec2 rot;uniform vec3 pitch;
-centroid out vec3 N;centroid out vec2 st;out float height;
+// Restore the volume lost as both thighs turn out. Work in posed space so
+// the body, seams and fitted layers all follow the same contact surface.
+vec3 sitCrossed(vec3 v){
+ float hip=(1.-smoothstep(.15,.26,abs(v.x)))*smoothstep(-.17,-.03,v.y)
+          *(1.-smoothstep(.112,.195,v.y))*(1.-smoothstep(1.019,1.13,v.z));
+ float rear=smoothstep(-.064,.095,v.y);
+ float drop=.011+.058*rear;
+ float pressure=hip*stage.y;
+ v.y+=.053*pressure*smoothstep(-.038,.075,v.y)*smoothstep(.96,1.06,v.z);
+ v.z-=pressure*drop;
+ return v;
+}
+centroid out vec3 N;centroid out vec2 st;centroid out vec3 lap;
 void main(){
  // Blend rigid transforms as unit dual quaternions to retain elbow volume.
  vec4 realQ=vec4(0.),dualQ=vec4(0.);
@@ -147,28 +162,38 @@ void main(){
      n=mix(n,rotateQ(part,normal),w);
    }
  }
+ if(stage.x==0. && stage.y>0. && abs(q.x)<.265 && q.y>-.175 && q.y<.2 && q.z<1.14){
+   // Transport the shading normal along the two surface tangents.
+   vec3 tangent=normalize(cross(n,abs(n.z)<.9?vec3(0,0,1):vec3(1,0,0)));
+   vec3 a=sitCrossed(q.xyz+.001*tangent), b=sitCrossed(q.xyz+.001*cross(n,tangent));
+   q.xyz=sitCrossed(q.xyz);
+   n=normalize(cross(a-q.xyz,b-q.xyz));
+ }
  if(stage.x>0.){
    if(stage.z>0.){q.x*=1.24;q.y=q.y*1.08+.028;}
-   q.x*=1.+.352*stage.y;
-   q.y=q.y*(1.+.11*stage.y)+.060*stage.y;
-   if(stage.x==1.)q.z=.937+(q.z-.937)*(1.+.5875*stage.y)+.024*stage.y;
+   q.x*=1.+.44*stage.y;
+   // Leave the front of the cushion behind the heel of the tucked foot.
+   q.y=q.y*(1.+.07*stage.y)+.023*stage.y;
+   if(stage.x==1.)q.z=.937+(q.z-.937)*(1.+.5875*stage.y)+.022*stage.y;
    else q.z=.825+(q.z-.825)*(1.-smoothstep(.48,.998,stage.y));
    q.xyz-=travel;
  }
+ lap=q.xyz;
  mat2 orbit=mat2(rot.x,-rot.y,rot.y,rot.x);
  q.xy=orbit*q.xy;
  mat2 incline=mat2(pitch.x,pitch.y,-pitch.y,pitch.x);
  q.yz=incline*(q.yz-vec2(pitch.z,view.y))+vec2(0.,view.y);
  if(steam)q.xz+=p.xz;
  gl_Position=vec4((q.xz-view.xy)*view.zw,q.y,1.);
- shadeAmount=shade;st=steam?p.xz:uv; N=n;N.xy=orbit*N.xy;N.yz=incline*N.yz;height=q.z;
+ shadeAmount=shade;st=steam?p.xz:uv; N=n;N.xy=orbit*N.xy;N.yz=incline*N.yz;
+ if(stage.x==1.)st=lap.xy+travel.xy;
 }`,
   );
   shader(
     gl.FRAGMENT_SHADER,
     `
 precision highp float;
-centroid in float shadeAmount;centroid in vec3 N;centroid in vec2 st;in float height;
+centroid in float shadeAmount;centroid in vec3 N;centroid in vec2 st;centroid in vec3 lap;
 uniform vec3 palette[6];
 uniform float alpha;uniform vec4 stage;
 uniform sampler2D img;uniform sampler2D violet;uniform sampler2D star;uniform sampler2D spiral;
@@ -228,6 +253,14 @@ void main(){
  col=mix(col,palette[3],smoothstep(.24,.51,f));
  col=mix(col,palette[4],smoothstep(.51,.84,f));
  col=mix(col,palette[5],smoothstep(.84,1.,f));
+ if(stage.x==1. && stage.y>0.){
+   // Soft contact under the hips and the two diverging thighs.
+   vec2 r=vec2(abs(st.x),st.y);
+   vec2 leg=vec2(.235,-.215);
+   vec2 d=r-vec2(.059,-.035);
+   float dist=length(d-leg*clamp(dot(d,leg)/dot(leg,leg),0.,1.));
+   col*=1.-stage.y*.32*(1.-smoothstep(.054,.173,dist))*smoothstep(.1,.8,n.z);
+ }
  if(mode==2){
   col=mix(col,vec3(.96,.46,.45),st.x*(.10+expression.z*.52)+max(0.,st.y)*.23);
   if(st.y<0.)col=mix(col,vec3(.976,.435,.532),-st.y);
@@ -243,6 +276,14 @@ void main(){
  if(mode!=4)col*=mix(vec3(1.),(mode==2||mode==5)?vec3(.79,.5,.4):vec3(.57,.50,.53),shadeAmount);
  if(mode==4&&all(greaterThanEqual(st,vec2(0)))&&all(lessThanEqual(st,vec2(1)))){
    vec4 art=texture(img,st);col=mix(col,art.rgb,art.a*alpha*(style.x<0.?shadeAmount:1.));
+ }
+ // A single soft fold spans the three illustrations where the inner
+ // thighs meet the seat. Keep the print and shin detailing outside it.
+ if(mode==4 && style.x>0. && stage.y>0.){
+   float d=abs(lap.x-.008)-(.012+.82*max(0.,lap.z-1.024));
+   float contact=(1.-smoothstep(.006,.044,abs(d)))*
+       (1.-smoothstep(.02,.076,abs(lap.y+.108)))*smoothstep(.975,1.03,lap.z);
+   col=mix(col,palette[1],contact*stage.y*.9);
  }
  outColor=vec4(col,1.);
 }`,
@@ -299,9 +340,15 @@ void main(){
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
     return { vao, buffer, count: ix.length };
   }
-  async function upload({ v, i, elbow, keys, src, variants, fit, ...m }: Mesh) {
+  const crossedPose = decode(data.seats[1].idles.Resting[0][0]);
+  const fitFingers = fingerSkin(data);
+  async function upload({ v, i, elbow, keys, src, variants, fit: encoded, ...m }: Mesh) {
     const base = decode(v);
+    fitFingers(base);
+    const raw: Fit | null = encoded ? [encoded[0], decode(encoded[1]), decode(encoded[2])] : null;
+    const fit = m.garment === 1 ? casualFit(m.name, base, raw, data, crossedPose) : raw;
     const delta = Object.entries(keys).map(([k, d]) => [k, decode(d)] as const);
+    expressionDeltas(base, delta, m.effect === "Blush");
     return {
       ...m,
       ...geometry(base, new Uint16Array(bytes(i))),
@@ -310,7 +357,7 @@ void main(){
       palette: m.colors?.flat() ?? [],
       texture: src ? await texture(src) : null,
       alternates: await Promise.all((variants ?? []).map(texture)),
-      fit: fit ? ([fit[0], decode(fit[1]), decode(fit[2])] as const) : null,
+      fit,
       elbow: elbow
         ? { ids: elbow.ids, frames: elbow.frames.map(decode), root: data.bones.length }
         : null,
@@ -350,7 +397,13 @@ void main(){
     gl.uniform3fv(uniform("outgoing"), direction(elbow.pivot, j["hand" + arm].pivot));
     return { location: uniform("elbows"), pivot: elbow.pivot };
   });
-  function draw(f: Frame, angle = 0, zoom = 1, fixedSeat = false, bareFeet = false) {
+  function draw(
+    f: Frame,
+    angle = 0,
+    zoom: number | "portrait" = 1,
+    fixedSeat = false,
+    bareFeet = false,
+  ) {
     const { palette, offset, fit, face } = mixer.evaluate(f);
     const [chair, floor] = fit,
       down = chair + floor;
@@ -359,7 +412,10 @@ void main(){
       ratio = canvas.width / canvas.height;
     const width = 1.15 + 0.17 * chair + 0.31 * floor;
     const height = 2.32 - 0.31 * chair - 0.75 * floor;
-    const size = Math.max(width / ratio, height) / Math.max(0.3, zoom);
+    const size =
+      zoom === "portrait"
+        ? Math.max(0.54 / ratio, 0.66)
+        : Math.max(width / ratio, height) / Math.max(0.3, zoom);
     const center =
       0.855 +
       0.185 * chair +
@@ -368,8 +424,22 @@ void main(){
       Math.max(0, (height - size) * 0.49);
     const pitch = ((8 * chair + 14 * floor) * Math.PI) / 180;
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform3f(u.pitch, Math.cos(pitch), Math.sin(pitch), -0.134 * down * Math.cos(a));
-    gl.uniform4f(u.view, -0.134 * down * Math.sin(a), center, 2 / (size * ratio), 2 / size);
+    if (zoom === "portrait") {
+      // Orbit the base of the skull at eye level, even mid-transition.
+      const { index, pivot } = data.joints.head;
+      const [x, y, z] = position(palette.subarray(index * 8, index * 8 + 8), pivot);
+      gl.uniform3f(u.pitch, 1, 0, 0);
+      gl.uniform4f(
+        u.view,
+        x * Math.cos(a) + y * Math.sin(a),
+        z + 0.025,
+        2 / (size * ratio),
+        2 / size,
+      );
+    } else {
+      gl.uniform3f(u.pitch, Math.cos(pitch), Math.sin(pitch), -0.134 * down * Math.cos(a));
+      gl.uniform4f(u.view, -0.134 * down * Math.sin(a), center, 2 / (size * ratio), 2 / size);
+    }
     gl.uniform2f(u.rot, Math.cos(a), Math.sin(a));
     gl.uniform3f(u.expression, face["Look X"], face["Look Y"], face.Blush);
     gl.uniform3fv(u.travel, offset);
@@ -388,6 +458,7 @@ void main(){
         pivot[2],
         Math.max(
           hip,
+          f.gesture?.lift[i] ?? 0,
           f.book,
           f.rub[i],
           f.stretch[i],
@@ -423,15 +494,17 @@ void main(){
         m.lastFloor = floor;
         m.temp.set(m.base);
         for (const [k, d] of m.delta) {
-          const value =
-            k === "Blink"
-              ? blink
-              : k === "Sleepy"
-                ? face.Sleepy * (1 - blink)
-                : k.endsWith(" -")
-                  ? -face[k.slice(0, -2)]
-                  : face[k];
-          if (!(value > 0)) continue;
+          const negative = k.endsWith(" -");
+          const key = negative ? k.slice(0, -2) : k;
+          let value = face[key];
+          if (key === "Blink") value = blink;
+          if (key === "Arc" && eyeSide === 0 && f.facial) value += f.facial.wink;
+          if (key === "Sleepy") value = (value + (f.facial?.lid[eyeSide] ?? 0)) * (1 - blink);
+          if (key === "Brow") value += f.facial?.brow[eyeSide] ?? 0;
+          if (key === "Brow lift") value += f.facial?.lift[eyeSide] ?? 0;
+          if (negative) value = -value;
+          // Negative sleepy weights widen the eye. Brows have separate inverse keys.
+          if (!value || (value < 0 && key !== "Sleepy")) continue;
           for (let i = 0, j = 0; i < d.length; i += 3, j += 17) {
             m.temp[j] += value * d[i];
             m.temp[j + 1] += value * d[i + 1];
@@ -439,11 +512,19 @@ void main(){
           }
         }
         if (m.fit && down) {
-          const [ids, a, b] = m.fit;
+          const [ids, a, b, hem] = m.fit;
+          const movement = hem && hemMotion(hem.left, data, palette, floor);
           for (let i = 0; i < ids.length; i++) {
             const start = 17 * ids[i];
-            for (let k = 0; k < 6; k++)
-              m.temp[start + k] += chair * a[i * 6 + k] + floor * b[i * 6 + k];
+            if (hem && movement && i >= hem.first) {
+              for (let k = 0; k < 6; k++)
+                m.temp[start + k] +=
+                  movement.fold * b[i * 6 + k] +
+                  movement.lift * hem.raised[(i - hem.first) * 6 + k];
+            } else {
+              for (let k = 0; k < 6; k++)
+                m.temp[start + k] += chair * a[i * 6 + k] + floor * b[i * 6 + k];
+            }
           }
         } else if (
           m.elbow &&
@@ -469,7 +550,12 @@ void main(){
       }
       gl.depthMask(true);
       if (m.art) {
-        gl.uniform3f(u.style, m.mat.startsWith("Flannel") ? -1 : 0, 0, 0);
+        gl.uniform3f(
+          u.style,
+          m.mat.startsWith("Flannel") ? -1 : +m.name.startsWith("Joggers / "),
+          0,
+          0,
+        );
         gl.uniform1i(u.mode, 4);
         gl.uniform3fv(u.palette, m.palette);
         gl.uniform1f(u.alpha, m.art);

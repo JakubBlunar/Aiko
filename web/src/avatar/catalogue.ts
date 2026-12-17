@@ -29,6 +29,29 @@ export const gestures = [
   "tail_flick",
 ];
 export const overlays = [...Object.keys(effects), ...gestures];
+export const everydayCues = [
+  "playful_wink",
+  "side_eye",
+  "oops",
+  "all_ears",
+  "sympathy",
+  "aha",
+  "little_shrug",
+  "cheer_on",
+] as const;
+export const facialCues = [
+  "bashful",
+  "skeptical",
+  "pout",
+  "beam",
+  "awestruck",
+  "smirk",
+  "relieved",
+  ...everydayCues,
+] as const;
+export type FacialCue = (typeof facialCues)[number];
+export const isFacialCue = (name: string): name is FacialCue =>
+  facialCues.some((key) => key === name);
 export const poses = [
   "wave",
   "rest_chin",
@@ -38,6 +61,7 @@ export const poses = [
   "sip_tea",
   "giggle",
   ...seats,
+  ...facialCues,
 ];
 export const motionNames = ["nod", "shake", "bow", "dh", ...poses];
 export type Cue = {
@@ -51,6 +75,7 @@ export interface Context {
   reaction: string;
   voice: string;
   speaking: boolean;
+  speechText?: string;
   amplitude: number;
   composing: boolean;
   thinking: boolean;

@@ -92,8 +92,13 @@ def test_inline_discovery_speech_stripping_and_dispatch_recheck(entry):
     assert events == [{"name": "rest_chin", "group": "native", "index": 0}]
 
 
-@pytest.mark.parametrize("movement", ["rub_eyes", "hold_book", "stretch", "sip_tea", "giggle"])
-def test_hand_gestures_require_a_current_offer(movement):
+@pytest.mark.parametrize("movement", [
+    "rub_eyes", "hold_book", "stretch", "sip_tea", "giggle",
+    "bashful", "skeptical", "pout", "beam", "awestruck", "smirk", "relieved",
+    "playful_wink", "side_eye", "oops", "all_ears", "sympathy",
+    "aha", "little_shrug", "cheer_on",
+])
+def test_native_actions_require_a_current_offer(movement):
     host = AvatarMixin()
     host._avatar = SimpleNamespace(entry_filename="", capabilities={}, motions={})
     events = []
@@ -101,6 +106,7 @@ def test_hand_gestures_require_a_current_offer(movement):
     host.bind_avatar_actions(lambda: (movement,))
     tag = "[[motion:" + movement + "]]"
     assert tag in chat_actions(InnerLifePart1Mixin._avatar_capabilities(host))
+    assert strip_all_meta_tags("Oh! " + tag).strip() == "Oh!"
     assert sanitize_arguments("react_affectively", {"movement": movement})["movement"] == movement
     for name, _ in extract_motion_commands(tag):
         host._emit_avatar_motion(name)
@@ -110,19 +116,20 @@ def test_hand_gestures_require_a_current_offer(movement):
 
 
 @pytest.mark.parametrize("mode", ["play", "switched", "2d", "stale", "blocked"])
-def test_real_live_policy_path_with_fake_model(mode):
+@pytest.mark.parametrize("movement", ["wave", "beam", "little_shrug"])
+def test_real_live_policy_path_with_fake_model(mode, movement):
     frame = _frame()
     client = _FakePolicyClient({
         "snapshot_generation": frame.generation,
         "selected_urge_id": None,
         "intent": "wait" if mode == "blocked" else "react_affectively",
-        "arguments": {"movement": "wave"},
+        "arguments": {"movement": movement},
         "reason_code": "hello", "context_refs": [],
     })
     events = []
 
     def moves():
-        return () if mode == "2d" or (mode == "switched" and client.calls) else ("wave",)
+        return () if mode == "2d" or (mode == "switched" and client.calls) else (movement,)
 
     controller = LivePolicyController(
         route_provider=_route,
@@ -138,7 +145,7 @@ def test_real_live_policy_path_with_fake_model(mode):
     assert ("arguments.movement" in str(call["messages"])) == (mode != "2d")
     assert ("movement" in props) == (mode != "2d")
     if mode != "2d":
-        assert props["movement"]["enum"] == ["wave"]
+        assert props["movement"]["enum"] == [movement]
     assert "movement" not in LIVE_POLICY_JSON_SCHEMA["properties"]["arguments"]["properties"]
-    assert events == (["wave"] if mode == "play" else []), controller.last_proposal
+    assert events == ([movement] if mode == "play" else []), controller.last_proposal
     assert not sanitize_arguments("react_affectively", {"movement": "invent"})

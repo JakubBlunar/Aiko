@@ -113,6 +113,124 @@ it("keeps the cup's rim and both hands attached while sipping in all poses", () 
   }
 }, 20000);
 
+it("keeps speech strokes continuous through lift, emphasis and interrupted release", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const m = new Mixer(rig);
+  const gap = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
+  for (const pose of ["stand", "sit", "sit_crossed"]) {
+    const d = new Director(neutral, () => 0.5);
+    d.sample(0, neutral);
+    if (pose !== "stand") d.cue({ name: pose }, 0);
+    d.sample(8, neutral);
+    let time = 8;
+    const cases = [
+      "Really?",
+      "Thank you.",
+      "Look!",
+      "Take your time.",
+      "First we go left.",
+      "Either first or second.",
+    ];
+    // Starting the second set one stroke later exercises the opposite hand.
+    for (const speechText of [...cases, "One more.", ...cases]) {
+      const previous = new Map<string, number[]>();
+      let step = 0,
+        where = "";
+      const start = time;
+      for (let i = 0; i < 150; i++) {
+        time = start + i / 60;
+        const f = d.sample(
+          time,
+          i < 65
+            ? {
+                ...neutral,
+                speechText,
+                speaking: true,
+                amplitude: 0.39 + 0.35 * Math.sin(16 * time),
+                reaction: speechText === "Look!" ? "excited" : "neutral",
+              }
+            : neutral,
+        );
+        if (i === 50) expect(Math.max(...f.gesture!.lift)).toBeGreaterThan(0.96);
+        const { palette } = m.evaluate(f);
+        for (const side of [".L", ".R"]) {
+          for (const name of ["hand", "Index3", "Little3", "Thumb3", "forearm"]) {
+            const id = name + side;
+            const joint = rig.joints[id];
+            const pt = position(
+              palette.subarray(8 * joint.index, 8 * joint.index + 8),
+              joint.pivot,
+            );
+            if (i) {
+              const delta = gap(pt, previous.get(id)!);
+              if (delta > step) {
+                step = delta;
+                where = id + " " + i;
+              }
+            }
+            previous.set(id, pt);
+          }
+        }
+      }
+      expect.soft(step, pose + " " + speechText + " " + where).toBeLessThan(0.045);
+    }
+  }
+}, 25000);
+
+it("keeps the indicated finger extended and the wrists continuous across everyday gestures", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const m = new Mixer(rig);
+  for (const pose of ["stand", "sit", "sit_crossed"]) {
+    for (const cue of ["aha", "little_shrug", "cheer_on"]) {
+      for (const interrupt of [false, true]) {
+        const d = new Director(neutral, () => 0.5);
+        d.sample(0, neutral);
+        if (pose !== "stand") d.cue({ name: pose }, 0);
+        d.sample(7, neutral);
+        expect(d.cue({ name: cue }, 7)).toBe(true);
+        const prev = new Map<string, number[]>();
+        let step = 0,
+          where = "";
+        for (let i = 0; i <= 195; i++) {
+          const t = 7 + i / 60;
+          if (interrupt && i === 65) d.cue({ name: "side_eye" }, t);
+          const f = d.sample(t, neutral);
+          const { palette } = m.evaluate(f);
+          const at = (id: string) => {
+            const { index, pivot } = rig.joints[id];
+            return position(palette.subarray(index * 8, index * 8 + 8), pivot);
+          };
+          if (i === 60) {
+            expect(f.handAccent).toBeGreaterThan(0.95);
+            if (cue === "aha")
+              expect(at("Index3.R")[2] - at("Middle3.R")[2]).toBeGreaterThan(0.045);
+            if (cue === "little_shrug")
+              expect(at("hand.L")[0] - at("hand.R")[0]).toBeGreaterThan(0.54);
+            if (cue === "cheer_on")
+              expect(at("hand.L")[2] - at("forearm.L")[2]).toBeGreaterThan(0.1);
+          }
+          for (const side of [".L", ".R"])
+            for (const bone of ["forearm", "hand", "Index3", "Thumb3", "Little3"]) {
+              const id = bone + side,
+                point = at(id);
+              if (i) {
+                const distance = Math.hypot(...point.map((v, k) => v - prev.get(id)![k]));
+                if (distance > step || !Number.isFinite(distance)) {
+                  step = distance;
+                  where = id + " " + i;
+                }
+              }
+              prev.set(id, point);
+            }
+        }
+        expect
+          .soft(step, pose + " " + cue + " " + where + (interrupt ? " interrupted" : ""))
+          .toBeLessThan(0.045);
+      }
+    }
+  }
+}, 15000);
+
 it("counterbalances through both knees while preserving authored foot contact", () => {
   const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
   const d = new Director(neutral, () => 0.5),
@@ -146,6 +264,20 @@ it("counterbalances through both knees while preserving authored foot contact", 
       ]) {
         const err = (pose: Float32Array) => gap(at(pose, a, rig.joints[b].pivot), at(pose, b));
         maxSeam = Math.max(maxSeam, err(p) - err(base));
+      }
+      if (!f.route && f.current === "sit_crossed") {
+        // Both feet turn out. The outer ankle stays close without pushing
+        // its cuff through the inner shin or the heel into the cushion.
+        const ankle = at(p, foot);
+        const toes = at(p, "toes" + side);
+        if (side === ".L") {
+          expect(ankle[1]).toBeGreaterThan(-0.54);
+          expect(ankle[1]).toBeLessThan(-0.5);
+          expect(ankle[0] - toes[0]).toBeGreaterThan(0.09);
+        } else {
+          expect(ankle[1]).toBeLessThan(-0.27);
+          expect(toes[0] - ankle[0]).toBeGreaterThan(0.09);
+        }
       }
       if (i === 32) {
         expect(at(p, "hips")[0] - at(base, "hips")[0]).toBeLessThan(-0.018);

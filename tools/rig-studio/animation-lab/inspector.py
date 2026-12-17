@@ -106,6 +106,7 @@ async def animation_status() -> dict[str, Any]:
 async def animation_trigger(
     kind: Literal[
         "renderer",
+        "camera",
         "motion",
         "overlay",
         "reaction",
@@ -114,6 +115,7 @@ async def animation_trigger(
         "touch",
         "accessory",
         "state",
+        "speech",
         "backchannel",
         "reset",
         "pause",
