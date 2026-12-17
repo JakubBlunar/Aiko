@@ -36,10 +36,13 @@ it("maintains arm lengths in the installed rig through transitions and IK", () =
   let start = 0;
   for (const [name, duration] of [
     ["wave", 5],
+    ["rub_eyes", 4],
     ["sit", 3],
     ["rest_chin", 5],
     ["wave", 5],
+    ["hold_book", 17],
     ["sit_crossed", 4],
+    ["rub_eyes", 4],
     ["rest_chin", 5],
     ["stand", 6],
     ["crossed_arms", 3],
@@ -139,4 +142,51 @@ it("keeps the standing wrist close and the elbow connected through lift, contact
   console.log("Elbow gap and largest wrist step at 24 fps (mm)", gap * 1000, step * 1000);
   expect(gap).toBeLessThan(0.0005);
   expect(step).toBeLessThan(0.025);
+}, 20000);
+
+it("keeps the knuckles near the eyelids and fingers outside the printed covers", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const m = new Mixer(rig);
+  const dist = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
+  let maxJump = 0;
+  for (const pose of ["stand", "sit", "sit_crossed"]) {
+    const d = new Director(neutral, () => 0.5);
+    d.sample(0, neutral);
+    if (pose !== "stand") d.cue({ name: pose }, 0);
+    d.sample(8, neutral);
+    expect(d.cue({ name: "rub_eyes" }, 8)).toBe(true);
+    const prev = new Map<string, number[]>();
+    for (let i = 0; i <= 240; i++) {
+      const f = d.sample(8 + i / 60, neutral);
+      const { palette: p } = m.evaluate(f);
+      for (const [k, s] of [1, -1].entries()) {
+        const side = s === 1 ? ".L" : ".R";
+        for (const name of ["forearm", "hand", "Index3", "Middle1"]) {
+          const id = name + side,
+            j = rig.joints[id];
+          const v = position(p.subarray(j.index * 8, j.index * 8 + 8), j.pivot);
+          if (prev.has(id)) maxJump = Math.max(maxJump, dist(v, prev.get(id)!));
+          prev.set(id, v);
+          if (name === "Middle1" && f.rub[k] === 1) {
+            const h = rig.joints.head.index * 8;
+            expect(
+              dist(v, position(p.subarray(h, h + 8), [s * 0.046, -0.091, 1.685])),
+            ).toBeLessThan(0.027);
+            expect(f.blink[k]).toBe(1);
+          }
+        }
+      }
+    }
+    expect(d.cue({ name: "hold_book" }, 12)).toBe(true);
+    const { palette: p } = m.evaluate(d.sample(14, neutral));
+    const book = p.slice(-8);
+    for (const s of [-1, 1]) {
+      const j = rig.joints["Middle3" + (s === 1 ? ".L" : ".R")];
+      const finger = position(p.subarray(j.index * 8, j.index * 8 + 8), j.pivot);
+      const cover = position(book, [s * 0.094, 0.034, -0.041]);
+      expect(dist(finger, cover)).toBeLessThan(0.022);
+      expect(dist(finger, position(book, [s * 0.094, 0.055, -0.041]))).toBeGreaterThan(0.023);
+    }
+  }
+  expect(maxJump).toBeLessThan(0.06);
 }, 20000);

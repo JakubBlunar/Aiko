@@ -3,6 +3,8 @@
 ACTIONS = {
     "wave": "wave hello or goodbye",
     "rest_chin": "support your chin with one hand while thinking",
+    "rub_eyes": "rub your eyes sleepily",
+    "hold_book": "mime reading an open book briefly (visual gesture only)",
     "stand": "stand up",
     "sit": "sit on the stool",
     "sit_crossed": "settle into a cross-legged seat",

@@ -43,7 +43,7 @@ const options = {
   overlay: overlays,
   expression: ["neutral", ...Object.keys(legacyExpressions)],
   reaction: ["neutral", ...Object.keys(profile.reaction_affect_targets ?? {})],
-  state: ["awake", "listening", "thinking", "typing", "reading", "sleep", "talk"],
+  state: ["awake", "listening", "thinking", "typing", "reading", "tired", "sleep", "talk"],
   backchannel: Object.keys(hints),
   touch: Object.keys(touches),
   outfit: ["day", "pajamas", "pajamas_hooded"],
@@ -112,6 +112,8 @@ function command(kind: string, value: string) {
     inspect.time =
       (inspect.time ?? performance.now() / 1000 + (inspect.offset ?? 0)) +
       Math.max(0, Math.min(10, +value || 0));
+    if (s.ttsState === "speaking")
+      store.setState({ audioAmplitude: 0.4 + 0.32 * Math.sin(inspect.time * 15) });
     return;
   }
   if (kind === "reduced") {
@@ -167,6 +169,7 @@ function command(kind: string, value: string) {
       voiceMode: value === "listening" || value === "thinking" ? value : "off",
       turnInProgress: value === "thinking",
       composing: value === "typing",
+      reaction: value === "tired" ? "tired" : s.reaction === "tired" ? "neutral" : s.reaction,
       sleep:
         value === "sleep"
           ? {

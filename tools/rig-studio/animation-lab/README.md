@@ -6,12 +6,32 @@ Open [Motion lab](http://127.0.0.1:5189/) after starting the container below. Th
 
 1. Choose **sit**, wait for the landing and choose **thinking**. Orbit with the camera slider. The right arm solves toward a moving chin target. Select **awake** to release, or choose **rest chin** to request a short deliberate hold.
 2. Trigger **talk**, **nod** and **wink left**. Try **sit crossed** during speech. Switch to **Live2D** and back. The speech and reaction remain in the store. A new controller starts from the world or pinned pose. A partial 3D movement ends at handoff.
-3. Choose **reading** to see a seated downward gaze that scans the page area. The hands are reserved while reading. Choose **awake** to restore normal control. The current model has no book prop.
+3. Choose **reading** under State. Aiko sits, raises an open book and scans each line. Choose **awake** to put it away. Use **hold_book** under Motion to keep her current pose for a brief reading gesture. During that gesture, try **listening** and **awake** to see her look up and resume. Choose **tired** and wait about four seconds for a spontaneous eye rub, or trigger **rub_eyes** under Motion.
 4. **Pause** freezes the 3D clock. Advance one 24 fps frame or half a second at a time. **Reset** releases the cues. To inspect an unscaled expression, select its original file alias under Expression. Use neutral to release the preview. Switch to Live2D for a visual comparison. Camera orbit and seeking apply to 3D only.
 
 For a gaze comparison, select **awake** and move slowly between the left and right edges of the stage. Pause at each edge, then return to the center. Watch the shoulders follow the head and the waistband move slightly the other way. Repeat while seated to see the upper body turn with the hips supported. The pointer is sampled in real time, so refresh its position if you pause for more than six seconds.
 
 To inspect the standing idle, press **Reset** and let Aiko stand undisturbed. The lab uses a fixed random source, so the first hand lift starts around 13 seconds. Orbit during the hold or trigger a wave to check the release. In the application the first lift starts after 10–16 quiet seconds. During uninterrupted standing, subsequent rests alternate sides with 22–40 seconds between poses. **Reduce motion** keeps both arms by her sides during idle.
+
+## Speech and hand gestures
+
+Use **amused**, then **talk**, then **awake** to check the grin. The 3D mouth
+reserves the jaw through the whole utterance and any remaining metered playback.
+New grins wait 180 ms before fading in. After speech, a sustained expression can
+return after 650 ms of quiet. One-shot grins interrupted by speech expire.
+
+Low vitality, a tired mood or reaction, drowsiness and winding down can trigger
+an eye rub during quiet time. Both hands follow the head, with the right hand
+leading. The eyelids close before contact. Glasses, speech, sleep and occupied
+hands block the gesture. Reduced motion disables rubbing and page scanning.
+
+[Activities](../../../web/src/avatar/activities.ts) controls the timing and gaze.
+The [book](../../../web/src/avatar/book.ts) is a reusable 3D prop with decorative
+text. Its transform follows the chest and drives both wrist targets. Looking up
+pauses the page scan. The book stays open until Aiko leaves the reading activity
+or another pose needs her hands. The optional `hold_book` motion lasts 16 seconds
+and has no effect on reading progress in the world. The prop uses a separate
+shader slot after the wave correction. It needs no change to the 79-bone asset.
 
 ## Start and stop
 
@@ -82,6 +102,10 @@ authoring steps below require the private inputs.
   Each vertex has 17 floats for position, normal, UV, four joint indices, four
   normalized weights and shading. Preserve vertex order for face deltas, wave
   corrections and the two indexed seated fits. Each fit updates positions and normals.
+  WebGL2 requests multisample antialiasing (MSAA). The browser chooses the sample
+  count and can decline it. Keep the canvas premultiplied to match the blend
+  function at transparent edges. The iris highlights use shader smoothing.
+  `check.py` reports the actual sample count and checks for lost MSAA support.
 - [Mixer](../../../web/src/avatar/mixer.ts) combines authored tracks with gaze,
   counterbalance, hair motion and hand targets. Preserve knee and elbow helpers,
   bend directions and the arm lengths. The shader uses dual quaternions and
@@ -148,6 +172,8 @@ This process owns a fresh headless browser, separate from the visible lab and Ai
 | `animation_trigger` | `{"kind":"motion","value":"sit"}` | Start sitting |
 | `animation_frame` | `{"angle":0,"advance_seconds":2.5}` | Hold the seated pose and return a PNG |
 | `animation_trigger` | `{"kind":"motion","value":"rest_chin"}` | Start hand support |
+| `animation_trigger` | `{"kind":"motion","value":"rub_eyes"}` | Trigger a two-handed eye rub |
+| `animation_trigger` | `{"kind":"state","value":"reading"}` | Start a seated reading activity |
 | `animation_frame` | `{"angle":60,"advance_seconds":1.5}` | Inspect hand placement from the side |
 
 Use `{"kind":"reset"}` to clear the study. A positive advance pauses playback. The tools do not accept paths, scripts, URLs or arbitrary model parameters. An unavailable native gesture raises an error. The status frame also includes the latest rejection reason.
@@ -158,12 +184,16 @@ Use `{"kind":"reset"}` to clear the study. A positive advance pauses playback. T
 web/node_modules/.bin/tsc -p tools/rig-studio/animation-lab
 .venv/Scripts/python.exe tools/rig-studio/animation-lab/check.py
 .venv/Scripts/python.exe tools/rig-studio/animation-lab/bundle_check.py
+.venv/Scripts/python.exe tools/rig-studio/animation-lab/activity_check.py
 .venv/Scripts/python.exe tools/rig-studio/animation-lab/gaze_check.py
 .venv/Scripts/python.exe tools/rig-studio/animation-lab/arm_check.py
 .venv/Scripts/python.exe tools/rig-studio/animation-lab/mcp_check.py
 .venv/Scripts/python.exe scripts/run_tests.py tests/test_avatar_actions.py tests/test_bundled_avatar.py
 npm --prefix web test -- src/avatar src/live2d
 ```
+
+Pass `--film` to `activity_check.py` with FFmpeg on PATH to save a silent 24 fps
+preview to `tools/rig-studio/private/animation-checks/Aiko-activities.mp4`.
 
 The Docker checks use the container above. The intentional loss of the WebGL context
 should log one fallback warning. The bundle check serves the built lab and actual

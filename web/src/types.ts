@@ -2408,6 +2408,7 @@ export interface WorldState {
   scene_id: number | null;
   posture: WorldPosture | string;
   activity: WorldActivity | string;
+  canonical_activity?: WorldActivity;
   mood_note: string;
   updated_at: string;
 }

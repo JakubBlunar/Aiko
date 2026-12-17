@@ -116,6 +116,11 @@ availability before dispatch. The existing motion envelope uses group `native` f
 requests. The 2D channel ignores unknown groups and the 3D director checks its own state.
 No browser-supplied descriptions enter the prompt.
 
+The native `rub_eyes` and `hold_book` gestures reserve both arms. Quiet tiredness
+and world reading can also drive them without a model command. See the
+[motion lab](../../../tools/rig-studio/animation-lab/README.md#speech-and-hand-gestures)
+for speech buffering, hand targets and the paused page scan.
+
 To add a gesture, define the semantic name and conditions in [catalogue](../avatar/catalogue.ts)
 and [director](../avatar/director.ts), add the skeletal binding in [mixer](../avatar/mixer.ts),
 then approve the description in the Python catalogue. Test the offered, interrupted and

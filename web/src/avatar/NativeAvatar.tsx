@@ -35,17 +35,23 @@ function snapshot(gaze?: [number, number]): Context {
   return {
     reaction: s.reaction,
     voice: s.voiceMode,
-    speaking: s.ttsState === "speaking",
+    speaking: s.ttsState === "speaking" || s.voiceMode === "speaking",
     amplitude: s.audioAmplitude,
     composing: s.composing,
     thinking: s.turnInProgress,
     sleep: plan?.degrade_to_sleep ? "asleep" : (s.sleep?.status ?? "awake"),
     energy: (settings?.expressiveness ?? 1) * (s.vitality?.expressivenessMult ?? 1),
+    lowEnergy: s.vitality?.energy != null && s.vitality.band === "low",
     mood: s.mood.label,
     valence: s.mood.valence,
     arousal: s.mood.arousal,
     inertia: settings?.mood_inertia_damping ?? true,
-    activity: live?.world_activity || world?.activity || "",
+    activity:
+      live?.world_activity && live.world_activity !== world?.activity
+        ? live.world_activity
+        : world?.canonical_activity === "reading"
+          ? "reading"
+          : world?.activity || "",
     posture: live?.world_posture || world?.posture || "",
     attention: live?.attention_target || plan?.attention_target || "",
     previewExpression: s.reaction.startsWith("preview_expression_")

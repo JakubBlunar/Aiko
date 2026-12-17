@@ -1,3 +1,4 @@
+import { Hands, SpeechMouth, readingBook, rubDuration, speechActive } from "./activities";
 import {
   approach,
   clamp,
@@ -26,11 +27,14 @@ const has = (table: object, key: string) => Object.hasOwn(table, key);
 
 /** One instance per display. All action times are monotonic seconds, independent of RAF rate. */
 export class Director {
+  private mouth = new SpeechMouth();
+  private hands = new Hands();
   private pulses = new Map<string, Action>();
   private motion?: Action;
   private reach?: Action & { lean: number };
   private arm?: Action;
   private hint?: Action;
+  private pageFocus = 0;
   private eye = [0, 0];
   private head = [0, 0];
   private locks = [0, 0];
@@ -85,6 +89,14 @@ export class Director {
     return poses.filter((name) => !this.block(name));
   }
 
+  private glasses() {
+    return (
+      active(this.ctx.accessories.eyeglasses) ||
+      this.pulses.has("eyeglasses") ||
+      this.expression === "eyeglasses"
+    );
+  }
+
   private block(name: string) {
     if (this.ctx.sleep === "asleep") return "asleep";
     const i = seats.indexOf(name as Seat);
@@ -93,13 +105,18 @@ export class Director {
       if (i && !this.ctx.seatAvailable) return "no seat";
       if (i === this.destination) return "already selected";
     }
-    if (name === "rest_chin" || name === "wave") {
+    if (name === "rest_chin" || name === "wave" || name === "rub_eyes" || name === "hold_book") {
+      if ((name === "rub_eyes" || name === "hold_book") && (this.ctx.reduced || this.arm))
+        return "hands unavailable";
+      if (name === "rub_eyes" && (this.glasses() || speechActive(this.ctx))) return "eyes busy";
       if (this.leg || this.current !== this.destination) return "changing posture";
       if (
         this.folded() ||
         this.fold > 0.1 ||
-        this.ctx.activity === "reading" ||
-        this.ctx.attention === "book"
+        this.hands.busy ||
+        readingBook(this.ctx) ||
+        this.arm?.name === "hold_book" ||
+        this.arm?.name === "rub_eyes"
       )
         return "hands busy";
       if (name === "rest_chin" && !this.current) return "sit first";
@@ -134,6 +151,8 @@ export class Director {
         return false;
       }
       this.motion = action(motions[name].head.at(-1)![0]);
+    } else if (name === "hold_book" || name === "rub_eyes") {
+      this.arm = action(name === "hold_book" ? 16 : rubDuration);
     } else if (name === "wave" || name === "rest_chin") {
       if (this.arm && now < this.arm.end && priority < this.arm.priority) {
         this.reason = "arm busy";
@@ -225,6 +244,9 @@ export class Director {
   }
 
   suspend() {
+    this.hands = new Hands();
+    this.pageFocus = 0;
+    this.mouth = new SpeechMouth();
     this.hipRest = undefined;
     this.hipAmount = 0;
     this.arm = this.motion = this.reach = this.hint = undefined;
@@ -243,6 +265,8 @@ export class Director {
     if (this.reach && now >= this.reach.end) this.reach = undefined;
     const asleep = ctx.sleep === "asleep";
     const tired =
+      ctx.lowEnergy ||
+      ctx.tone === "drowsy" ||
       ctx.expressionClass === "drowsy" ||
       ctx.activity === "napping" ||
       ctx.sleep === "winding_down" ||
@@ -251,7 +275,7 @@ export class Director {
     const listening = ctx.composing || ["listening", "transcribing"].includes(ctx.voice);
     const thinking =
       (ctx.thinking && !ctx.speaking) || ctx.voice === "thinking" || ctx.activity === "thinking";
-    const reading = ctx.activity === "reading" || ctx.attention === "book";
+    const worldReading = readingBook(ctx);
     const sitting = ["seated", "sitting", "curled_up", "cross_legged"].includes(ctx.posture);
     const world = ctx.posture + "|" + ctx.seatAvailable;
     if (world !== this.world || ctx.pinned !== this.pin) {
@@ -268,7 +292,15 @@ export class Director {
     }
     const route = this.route(now);
     const current = seats[this.current];
-    if (asleep || route || this.folded() || reading) this.arm = undefined;
+    if (
+      asleep ||
+      route ||
+      this.folded() ||
+      worldReading ||
+      (ctx.reduced && (this.arm?.name === "rub_eyes" || this.arm?.name === "hold_book"))
+    )
+      this.arm = undefined;
+    const reading = worldReading || this.arm?.name === "hold_book";
     if (asleep) {
       this.pulses.clear();
       this.reach = this.hint = this.motion = undefined;
@@ -359,11 +391,8 @@ export class Director {
       face.Stars = 0;
       face["Violet L"] = face["Violet R"] = 0;
     }
-    face.Speak = asleep ? 0 : clamp(ctx.amplitude * 1.35);
-    if (face.Speak > 0.015) face.Grin = 0;
-    if (face.Grin) {
-      face.Frown = face.Smile = 0;
-    }
+    this.mouth.apply(now, ctx, face);
+    if (speechActive(ctx)) this.pulses.delete("grin");
     face.Sleepy = Math.max(tired ? 0.32 : 0, this.sleepy);
     const outfit =
       this.expression === "pajamas" || this.expression === "pajamas_hooded"
@@ -371,8 +400,35 @@ export class Director {
         : ctx.outfit;
     const fold = outfit === "day" && (this.folded() || !!face.fold) && !route;
     this.fold = approach(this.fold, +fold, dt, 0.13);
+    if (!ctx.glance?.id) this.glanceUntil = 0;
+    else if (ctx.glance.id !== this.glanceId) {
+      this.glanceId = ctx.glance.id;
+      this.glanceUntil = now + clamp(ctx.glance.remaining_ms / 1000, 0, 0.9);
+    }
+    if (asleep || listening || thinking || ctx.speaking) this.glanceUntil = 0;
+    const attention = ctx.attention === "user" || ctx.gazeClass === "user_eye_contact";
+    const lookUp = listening || ctx.speaking || attention || this.glanceUntil > now;
+    const free = !asleep && !route && !fold && this.fold < 0.1;
+    const canRub =
+      free && !reading && !ctx.reduced && !this.glasses() && !face.glasses && !speechActive(ctx);
+    if (this.arm?.name === "rub_eyes" && !canRub) this.arm = undefined;
+    const { book, page, rub, rubTime, eyesClosed } = this.hands.sample(
+      now,
+      dt,
+      {
+        book: free && reading,
+        reading: reading && !lookUp,
+        reduced: ctx.reduced,
+        tired: tired && !listening && !thinking && !this.arm && !this.motion && !this.reach,
+        manual: this.arm?.name === "rub_eyes" ? this.arm.start : undefined,
+        canRub,
+      },
+      this.random,
+    );
+    const rubbing = Math.max(...rub);
     const autonomous =
       thinking &&
+      !this.hands.busy &&
       this.current &&
       !reading &&
       !this.arm &&
@@ -391,13 +447,6 @@ export class Director {
     if (waving) this.waveFrame = clamp((now - this.arm!.start) * 24, 0, 120);
     this.waveWeight = waving ? 1 : approach(this.waveWeight, 0, dt, 0.085);
     const wave = this.waveWeight > 0.005 ? this.waveFrame : 0;
-    if (!ctx.glance?.id) this.glanceUntil = 0;
-    else if (ctx.glance.id !== this.glanceId) {
-      this.glanceId = ctx.glance.id;
-      this.glanceUntil = now + clamp(ctx.glance.remaining_ms / 1000, 0, 0.9);
-    }
-    if (asleep || listening || thinking || ctx.speaking) this.glanceUntil = 0;
-    const attention = ctx.attention === "user" || ctx.gazeClass === "user_eye_contact";
     const windowView = ctx.gazeClass === "window" || ctx.activity === "looking_outside";
     const gaze = asleep
       ? [0, -0.2]
@@ -405,18 +454,20 @@ export class Director {
         ? this.eye
         : listening && ctx.listenPosture === "give_space"
           ? [0, 0]
-          : listening || ctx.speaking || attention || this.glanceUntil > now
+          : lookUp
             ? [0, 0.14]
             : reading
-              ? [(((now * 0.36) % 1) - 0.5) * 0.8, -0.52]
-              : thinking
-                ? [0.42, 0.25]
-                : windowView
-                  ? [0.68, 0.22]
-                  : ctx.gazeClass === "rest" ||
-                      ["watching_screens", "doodling", "napping"].includes(ctx.activity)
-                    ? [0, -0.1]
-                    : (ctx.gaze ?? [0.09 * Math.sin(now * 1.12), 0.05 * Math.cos(now * 1.6)]);
+              ? [0, -0.44 * book]
+              : rubbing
+                ? [0, -0.28]
+                : thinking
+                  ? [0.42, 0.25]
+                  : windowView
+                    ? [0.68, 0.22]
+                    : ctx.gazeClass === "rest" ||
+                        ["watching_screens", "doodling", "napping"].includes(ctx.activity)
+                      ? [0, -0.1]
+                      : (ctx.gaze ?? [0.09 * Math.sin(now * 1.12), 0.05 * Math.cos(now * 1.6)]);
     // Cascade from the selected look target, so deliberate glances, listening
     // and sleep retain ownership. Substep longer frames for the same lag when
     // the lab is stepped or the display refreshes slowly.
@@ -455,6 +506,7 @@ export class Director {
         !this.arm &&
         !fold &&
         !reading &&
+        !this.hands.busy &&
         !tired &&
         !asleep &&
         !ctx.reduced &&
@@ -535,7 +587,11 @@ export class Director {
     );
     body[0] += this.lean + this.joy * 3.5 + breath * 0.72 * drive + this.sleepy * 3;
     head[0] += this.sleepy * 8 + this.thinking * 5;
-    head[1] += this.thinking * 6;
+    const focus = !asleep && reading && !lookUp;
+    this.pageFocus = approach(this.pageFocus, focus ? book : 0, dt, 0.18);
+    head[0] += (this.pageFocus * 11 + rubbing * 7) * calm;
+    head[1] += this.thinking * 6 + (rub[0] - rub[1]) * 3;
+    body[0] += rubbing * 2;
     if (motion?.name === "dh")
       body[1] += Math.sin((Math.PI * 2 * (now - motion.start)) / 2.983) * 1.6 * drive;
     const ears = this.pulses.get("ear_wiggle");
@@ -561,6 +617,7 @@ export class Director {
       const wink = this.pulses.get(k);
       return Math.max(
         this.sleepy,
+        eyesClosed,
         wink ? ease((now - wink.start) * 14) * ease((wink.end - now) * 9) : 0,
       );
     });
@@ -578,8 +635,12 @@ export class Director {
       fold: this.fold,
       waveWeight: this.waveWeight,
       waveBlend: this.waveWeight * ease(wave / 12) * ease((120 - wave) / 12),
-      arm: this.arm?.name,
+      arm: rubbing > 0 ? "rub_eyes" : this.arm?.name,
       chin: this.thinking,
+      book,
+      rub,
+      rubTime,
+      pageFocus: this.pageFocus,
       joy: this.joy,
       head,
       body,
@@ -590,7 +651,9 @@ export class Director {
       armTime: ctx.reduced ? 0 : now,
       tail: tailPose,
       ear: (ears ? Math.sin(25 * (now - ears.start)) * 16 : 0) - this.sleepy * 13 + this.joy * 5,
-      eyes: this.eye.map((v, i) => v * 0.84 - this.head[i] * 0.3),
+      eyes: this.eye.map(
+        (v, i) => (v * 0.84 - this.head[i] * 0.3) * (1 - this.pageFocus) + page[i] * this.pageFocus,
+      ),
       hair: this.head.map((v, i) => (v - this.locks[i]) * calm),
       idle: asleep || tired ? "Drowsy" : listening ? "Listening" : "Resting",
       idleFrame: Math.floor(this.lastIdle * 24) % 288,

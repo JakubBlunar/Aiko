@@ -1,3 +1,4 @@
+import { coverWidth, coverRise } from "./book";
 import { ease, seats } from "./catalogue";
 import type { Frame } from "./director";
 
@@ -327,6 +328,158 @@ export class Mixer {
     p.set(this.blend(old, p, weight, j["upper_arm.R"].chain));
   }
 
+  // Orient the palm from the wrist-to-knuckle line and a perpendicular
+  // palm normal. The second constraint prevents a mirrored or twisting grip.
+  private shapeHand(
+    p: Float32Array,
+    side: string,
+    sign: number,
+    direction: number[],
+    palm: number[],
+    fist: boolean,
+    thumb?: number[],
+  ) {
+    const j = this.rig.joints,
+      hand = "hand" + side;
+    const axis = unit(direction);
+    const wrist = this.at(p, hand);
+    this.aim(
+      p,
+      hand,
+      "Middle1" + side,
+      wrist.map((x, i) => x + axis[i]),
+    );
+    const across = () => unit(subtract(this.at(p, "Little1" + side), this.at(p, "Index1" + side)));
+    const from = unit(cross(across(), axis)).map((v) => v * sign);
+    const to = unit(
+      subtract(
+        palm,
+        axis.map((v) => v * dot(palm, axis)),
+      ),
+    );
+    const swivel = Math.atan2(dot(axis, cross(from, to)), dot(from, to)) / 2;
+    rotate(p, j[hand], [...axis.map((v) => v * Math.sin(swivel)), Math.cos(swivel)]);
+    // Start from the bind fingers so the seated and standing idle curls
+    // cannot accumulate under a prop grip.
+    for (const i of j[hand].chain) p.set(transform(p, j[hand].index), 8 * i);
+    const bendAxis = across();
+    const curl = (name: string, vec: number[], degrees: number) => {
+      const t = (sign * degrees * Math.PI) / 360;
+      rotate(p, j[name + side], [...vec.map((v) => v * Math.sin(t)), Math.cos(t)]);
+    };
+    for (const [k, finger] of ["Index", "Middle", "Ring", "Little"].entries()) {
+      // Gather the outer fingers before bending the joints into the palm.
+      curl(finger + "1", to, (k - 1.5) * (fist ? 7 : 4));
+      const angles = fist ? [74 + k * 3, 86, 48] : [5, 0, -2];
+      angles.forEach((a, i) => curl(finger + (i + 1), bendAxis, a));
+    }
+    if (thumb) {
+      this.aim(p, "Thumb1" + side, "Thumb2" + side, thumb);
+      this.aim(p, "Thumb2" + side, "Thumb3" + side, thumb);
+      return;
+    }
+    const tip = this.at(p, "Index3" + side);
+    this.aim(p, "Thumb1" + side, "Thumb2" + side, [tip[0] - sign * 0.014, tip[1], tip[2] - 0.012]);
+    const middle = this.at(p, "Ring3" + side);
+    this.aim(p, "Thumb2" + side, "Thumb3" + side, [
+      middle[0],
+      middle[1] - 0.011,
+      middle[2] - 0.012,
+    ]);
+    curl("Thumb3", bendAxis, 4);
+  }
+
+  private reachFor(
+    p: Float32Array,
+    side: string,
+    sign: number,
+    target: number[],
+    direction: number[],
+    normal: number[],
+    weight: number,
+    fist: boolean,
+    thumb?: number[],
+  ) {
+    const j = this.rig.joints,
+      upper = "upper_arm" + side,
+      fore = "forearm" + side,
+      hand = "hand" + side;
+    const old = p.slice();
+    const arc = Math.sin(Math.PI * weight);
+    const wrist = mix(this.at(p, hand), target, weight);
+    wrist[0] += sign * arc * (fist ? 0.085 : 0.045);
+    wrist[1] -= arc * (fist ? 0.18 : 0.105);
+    this.bend(
+      p,
+      upper,
+      fore,
+      hand,
+      "elbow" + side,
+      wrist,
+      [sign * (fist ? 1 - 0.54 * weight : 0.52), fist ? -0.68 * weight : 0.32, -1],
+      0.002,
+    );
+    const lifted = weight < 0.85 ? p.slice() : undefined;
+    this.shapeHand(p, side, sign, direction, normal, fist, thumb);
+    // Keep the old wrist articulation through the beginning of the lift.
+    if (lifted) p.set(this.blend(lifted, p, ease(weight / 0.85), j[hand].chain));
+    if (weight < 0.3) p.set(this.blend(old, p, ease(weight / 0.3), j[upper].chain));
+  }
+
+  private activities(p: Float32Array, f: Frame) {
+    const j = this.rig.joints,
+      head = transform(p, j.head.index),
+      chest = transform(p, j.chest.index);
+    const localDir = (base: Vec, v: number[]) =>
+      product(product(base, [...v, 0]), conj(base)).slice(0, 3);
+    const lift = f.book,
+      pitch = 0.39 + 0.4 * lift + 0.014 * Math.sin(f.armTime * 1.3);
+    const q = [Math.sin(pitch / 2), 0, 0, Math.cos(pitch / 2)];
+    const center = [
+      0.004 * Math.sin(f.armTime * 0.92),
+      -0.293 - 0.031 * lift,
+      1.185 + 0.168 * lift + 0.004 * Math.sin(f.armTime * 1.62),
+    ];
+    const book = compose(chest, [...q, ...product([...center, 0], q).map((v) => v / 2)]);
+    for (const [k, side] of [".L", ".R"].entries()) {
+      const sign = k === 0 ? 1 : -1;
+      if (lift > 0) {
+        this.reachFor(
+          p,
+          side,
+          sign,
+          position(book, [sign * (coverWidth + 0.052), coverRise - 0.004, -0.115]),
+          localDir(book, [-sign * 0.76, -0.31, 0.67]),
+          localDir(book, [-sign * 0.4, 1, 0]),
+          lift,
+          false,
+          position(book, [sign * 0.144, 0.08, -0.057]),
+        );
+      }
+      const w = f.rub[k];
+      if (w > 0) {
+        const phase = (f.rubTime - 1) * Math.PI * 3.1 + k * 0.8;
+        const contact = ease((w - 0.82) / 0.18);
+        const point = [
+          sign * (0.077 + 0.007 * contact * Math.cos(phase)),
+          -0.111 - 0.002 * Math.sin(phase),
+          1.619 + 0.007 * contact * Math.sin(phase),
+        ];
+        this.reachFor(
+          p,
+          side,
+          sign,
+          position(head, point),
+          localDir(head, [-sign * 0.49, 0.21, 0.85]),
+          localDir(head, [0, -1, 0.18]),
+          w,
+          true,
+        );
+      }
+    }
+    return book;
+  }
+
   evaluate(f: Frame) {
     const data = this.rig,
       j = data.joints;
@@ -392,9 +545,11 @@ export class Mixer {
       p = this.blend(p, target, weight, j["clavicle.R"].chain);
     }
     if (f.chin > 0.002) this.support(p, f.chin);
-    const palette = new Float32Array(p.length + 8);
+    const prop = f.book || f.rub.some((w) => w > 0) ? this.activities(p, f) : undefined;
+    const palette = new Float32Array(p.length + 16);
     palette.set(jawPose(data, p, face.Speak));
     palette.set(relative(transform(p, j.chest.index), correctiveOrigin), p.length);
+    if (prop) palette.set(prop, p.length + 8);
     return { palette, offset, fit, face };
   }
 }

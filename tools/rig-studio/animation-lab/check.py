@@ -18,8 +18,29 @@ async def run():
     try:
         await lab.open()
         page = lab.page
+        # Some drivers decline MSAA even when explicitly requested. Compare with
+        # a tiny reference canvas on those browsers instead of requiring 4x.
+        samples = await page.locator("#stage canvas").evaluate("""canvas => {
+            const gl = canvas.getContext("webgl2");
+            const attrs = gl.getContextAttributes();
+            if (!attrs.alpha || !attrs.premultipliedAlpha)
+                throw Error("Expected premultiplied 3D canvas edges");
+            const count = gl.getParameter(gl.SAMPLES);
+            if (!count) {
+                const probe = document.createElement("canvas").getContext(
+                    "webgl2", {antialias: true}
+                );
+                if (probe?.getParameter(probe.SAMPLES))
+                    throw Error("Available MSAA missing from the 3D canvas");
+                probe?.getExtension("WEBGL_lose_context")?.loseContext();
+            }
+            return count;
+        }""")
+        print("3D canvas samples per pixel", samples)
         options = await page.evaluate("animationLab.options")
-        assert (await lab.status())["available"] == ["wave", "sit", "sit_crossed"]
+        assert (await lab.status())["available"] == [
+            "wave", "rub_eyes", "hold_book", "sit", "sit_crossed",
+        ]
         await send("pause", "on")
         await photo("casual")
         for value in options["expression"][1:]:
@@ -74,6 +95,7 @@ async def run():
         f = (await send("step", 1))["frame"]
         assert not f["arm"] and "wave" not in f["available"]
         await send("angle", 0)
+        frozen = (await lab.status())["frame"]
         await photo("casual-before")
         await send("outfit", "pajamas")
         await photo("reading")
@@ -81,13 +103,20 @@ async def run():
         await photo("hooded")
         await send("outfit", "day")
         await photo("casual-again")
-        # At a frozen pose Chrome can still dither the background slightly.
+        assert (await lab.status())["frame"] == frozen
+        # Even with no wardrobe change, repeated MSAA resolves can vary at
+        # isolated edges. Beyond normal dithering allow less than one pixel
+        # of total contrast and no individual change at the outfit threshold.
         with (
             Image.open(PRIVATE / "casual-before.png") as original,
             Image.open(PRIVATE / "casual-again.png") as restored,
         ):
             delta = ImageChops.difference(original.convert("RGB"), restored.convert("RGB"))
-            assert max(high for _, high in delta.getextrema()) <= 3
+            r, g, b = delta.split()
+            worst = ImageChops.lighter(r, ImageChops.lighter(g, b))
+            excess = sum((i - 3) * n for i, n in enumerate(worst.histogram()) if i > 3)
+            assert worst.getextrema()[1] < 40
+            assert excess < (255 if samples else 1), excess
             for variant in ("reading", "hooded"):
                 with Image.open(PRIVATE / (variant + ".png")) as changed:
                     diff = ImageChops.difference(original.convert("RGB"), changed.convert("RGB"))

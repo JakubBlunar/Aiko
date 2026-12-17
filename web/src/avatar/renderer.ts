@@ -1,3 +1,4 @@
+import { makeBook } from "./book";
 import { Mixer, decode, bytes, type Rig } from "./mixer";
 import type { Frame } from "./director";
 import { ease } from "./catalogue";
@@ -56,8 +57,10 @@ export async function build(canvas: HTMLCanvasElement, data: Bundle, signal: Abo
   const mixer = new Mixer(data);
   const context = canvas.getContext("webgl2", {
     alpha: true,
-    antialias: false,
-    premultipliedAlpha: false,
+    antialias: true,
+    // The blend function below stores RGB multiplied by coverage. Keep that
+    // convention when the browser composites partially covered edge pixels.
+    premultipliedAlpha: true,
   });
   if (!context) throw Error("WebGL2 unavailable");
   const gl = context;
@@ -86,10 +89,10 @@ layout(location=3) in vec4 joints;
 layout(location=4) in vec4 weights;
 layout(location=5) in float shade;
 centroid out float shadeAmount;
-uniform vec4 bone[160];
-uniform vec4 armIds, elbowPivot;
+uniform vec4 bone[162];
+uniform vec4 arms[2], elbows[2];
 uniform float armWidth;
-uniform vec3 intoElbow, outOfElbow;
+uniform vec3 incoming[2], outgoing[2];
 vec3 rotateQ(vec4 r,vec3 p){
  return p+2.*cross(r.xyz,cross(r.xyz,p)+r.w*p);
 }
@@ -116,7 +119,10 @@ void main(){
  vec3 offset=2.*(realQ.w*dualQ.xyz-dualQ.w*realQ.xyz+cross(realQ.xyz,dualQ.xyz));
  vec4 q=vec4(rotateQ(realQ,p)+offset,1.);
  vec3 n=rotateQ(realQ,normal);
- if(elbowPivot.w>0. && any(equal(armIds,vec4(joints.x)))){
+ for(int i=0;i<2;++i){
+   vec4 armIds=arms[i], elbowPivot=elbows[i];
+   if(elbowPivot.w<=0. || !any(equal(armIds,vec4(joints.x))))continue;
+   vec3 intoElbow=incoming[i], outOfElbow=outgoing[i];
    vec3 local=p-elbowPivot.xyz;
    float t=dot(local,normalize(intoElbow+outOfElbow));
    vec4 upper=bone[2*int(armIds.x)], lower=bone[2*int(armIds.y)];
@@ -163,8 +169,19 @@ uniform sampler2D img;uniform sampler2D violet;uniform sampler2D star;uniform sa
 uniform vec3 style;
 uniform int mode;uniform vec3 expression;
 out vec4 outColor;
+// MSAA covers triangle edges. The three iris reflections are drawn inside
+// triangles, so give each a one-pixel transition in screen space.
+float reflection(vec2 p,vec2 center,float radius){
+ float d=distance(p,center);
+ float w=max(.5*fwidth(d),.00001);
+ return 1.-smoothstep(radius-w,radius+w,d);
+}
 void main(){
  if(stage.x>0. && stage.w<1. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>stage.w)discard;
+ if(mode==8){
+   if(alpha<1. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>alpha)discard;
+   outColor=vec4(st,shadeAmount,1.);return;
+ }
  if(mode==6||mode==7){
    vec4 pigment=texture(img,st);
    if(pigment.a<.025)discard;
@@ -175,7 +192,9 @@ void main(){
   vec4 c=mix(texture(img,pos),texture(violet,pos),style.x);
   if(any(lessThan(pos,vec2(0)))||any(greaterThan(pos,vec2(1))))c.a=0.;
   vec3 iris=mix(vec3(1.,.98,.97),c.rgb,c.a);
-  if(distance(pos,vec2(.33,.27))<.079||distance(pos,vec2(.47,.33))<.031||distance(pos,vec2(.76,.62))<.04)iris=vec3(1.);
+  float shine=max(reflection(pos,vec2(.33,.27),.079),
+                  max(reflection(pos,vec2(.47,.33),.031),reflection(pos,vec2(.76,.62),.04)));
+  iris=mix(iris,vec3(1.),shine);
   if(all(greaterThanEqual(pos,vec2(0)))&&all(lessThanEqual(pos,vec2(1)))){
    vec4 a=texture(star,pos),b=texture(spiral,pos);
    iris=mix(iris,a.rgb,a.a*style.y);
@@ -223,11 +242,7 @@ void main(){
       "pitch",
       "view",
       "bone",
-      "armIds",
       "armWidth",
-      "elbowPivot",
-      "intoElbow",
-      "outOfElbow",
       "rot",
       "expression",
       "mode",
@@ -251,28 +266,28 @@ void main(){
     gl.generateMipmap(gl.TEXTURE_2D);
     return tex;
   }
-  async function upload({ v, i, elbow, keys, src, variants, fit, ...m }: Mesh) {
+  function geometry(base: Float32Array, ix: Uint16Array) {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
-    const base = decode(v),
-      buffer = gl.createBuffer();
+    const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, base, gl.DYNAMIC_DRAW);
-    const delta = Object.entries(keys).map(([k, d]) => [k, decode(d)] as const);
     [3, 3, 2, 4, 4, 1].forEach((size, n) => {
       gl.enableVertexAttribArray(n);
       gl.vertexAttribPointer(n, size, gl.FLOAT, false, 68, [0, 12, 24, 32, 48, 64][n]);
     });
-    const ix = new Uint16Array(bytes(i));
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+    return { vao, buffer, count: ix.length };
+  }
+  async function upload({ v, i, elbow, keys, src, variants, fit, ...m }: Mesh) {
+    const base = decode(v);
+    const delta = Object.entries(keys).map(([k, d]) => [k, decode(d)] as const);
     return {
       ...m,
-      vao,
+      ...geometry(base, new Uint16Array(bytes(i))),
       base,
-      buffer,
       delta,
-      count: ix.length,
       palette: m.colors?.flat() ?? [],
       texture: src ? await texture(src) : null,
       alternates: await Promise.all((variants ?? []).map(texture)),
@@ -285,9 +300,33 @@ void main(){
       temp: elbow || delta.length || fit ? base.slice() : base,
     };
   }
+  const book = makeBook(data.bones.length + 1);
+  const pages = geometry(book.vertices, book.indices);
   const meshes = await Promise.all(data.meshes.map(upload));
   signal.throwIfAborted();
   if (gl.isContextLost() || gl.getError()) fail("Failed to load the 3D assets");
+  // Bind both bend regions once. Two-handed gestures use both at the same time.
+  const elbows = [".L", ".R"].map((arm, k) => {
+    const j = data.joints,
+      elbow = j["forearm" + arm],
+      upper = j["upper_arm" + arm];
+    const uniform = (name: string) => gl.getUniformLocation(prog, name + "[" + k + "]");
+    const direction = (a: number[], b: number[]) => {
+      const v = b.map((value, i) => value - a[i]),
+        len = Math.hypot(...v);
+      return v.map((x) => x / len);
+    };
+    gl.uniform4f(
+      uniform("arms"),
+      upper.index,
+      elbow.index,
+      j["elbow" + arm].index,
+      j["roll" + arm].index,
+    );
+    gl.uniform3fv(uniform("incoming"), direction(upper.pivot, elbow.pivot));
+    gl.uniform3fv(uniform("outgoing"), direction(elbow.pivot, j["hand" + arm].pivot));
+    return { location: uniform("elbows"), pivot: elbow.pivot };
+  });
   function draw(f: Frame, angle = 0, zoom = 1, fixedSeat = false, bareFeet = false) {
     const { palette, offset, fit, face } = mixer.evaluate(f);
     const [chair, floor] = fit,
@@ -312,32 +351,24 @@ void main(){
     gl.uniform3f(u.expression, face["Look X"], face["Look Y"], face.Blush);
     gl.uniform3fv(u.travel, offset);
     gl.uniform4fv(u.bone, palette);
-    const arm = f.handOnHip > 0 ? ".L" : ".R";
-    const j = data.joints,
-      elbow = j["forearm" + arm],
-      upper = j["upper_arm" + arm];
-    const bendWeight =
-      Math.abs(f.handOnHip) * f.standing * (1 - f.fold) * (arm === ".R" ? 1 - f.waveBlend : 1);
-    gl.uniform4f(u.elbowPivot, elbow.pivot[0], elbow.pivot[1], elbow.pivot[2], bendWeight);
-    if (bendWeight > 0) {
-      gl.uniform1f(u.armWidth, f.outfit === "day" ? 1 : 1.38);
-      const direction = (a: number[], b: number[]) => {
-        const v = b.map((value, i) => value - a[i]),
-          len = Math.hypot(...v);
-        return v.map((x) => x / len);
-      };
-      gl.uniform4f(
-        u.armIds,
-        upper.index,
-        elbow.index,
-        j["elbow" + arm].index,
-        j["roll" + arm].index,
-      );
-      gl.uniform3fv(u.intoElbow, direction(upper.pivot, elbow.pivot));
-      gl.uniform3fv(u.outOfElbow, direction(elbow.pivot, j["hand" + arm].pivot));
-    }
+    gl.uniform1f(u.armWidth, f.outfit === "day" ? 1 : 1.38);
+    elbows.forEach(({ location, pivot }, i) => {
+      const hip =
+        (i === 0 ? f.handOnHip : -f.handOnHip) *
+        f.standing *
+        (1 - f.fold) *
+        (i === 1 ? 1 - f.waveBlend : 1);
+      gl.uniform4f(location, pivot[0], pivot[1], pivot[2], Math.max(hip, f.book, f.rub[i]));
+    });
     gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (f.book > 0.68) {
+      gl.bindVertexArray(pages.vao);
+      gl.uniform4f(u.stage, 0, 0, 0, 1);
+      gl.uniform1i(u.mode, 8);
+      gl.uniform1f(u.alpha, ease((f.book - 0.68) / 0.31));
+      gl.drawElements(gl.TRIANGLES, pages.count, gl.UNSIGNED_SHORT, 0);
+    }
     for (const m of meshes) {
       if (m.propKey && !(face[m.propKey] >= 0.5)) continue;
       const eyeSide = m.name.includes(".L") ? 0 : 1;

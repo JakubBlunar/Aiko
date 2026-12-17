@@ -92,6 +92,23 @@ def test_inline_discovery_speech_stripping_and_dispatch_recheck(entry):
     assert events == [{"name": "rest_chin", "group": "native", "index": 0}]
 
 
+@pytest.mark.parametrize("movement", ["rub_eyes", "hold_book"])
+def test_hand_gestures_require_a_current_offer(movement):
+    host = AvatarMixin()
+    host._avatar = SimpleNamespace(entry_filename="", capabilities={}, motions={})
+    events = []
+    host._avatar_motion_listeners = [events.append]
+    host.bind_avatar_actions(lambda: (movement,))
+    tag = "[[motion:" + movement + "]]"
+    assert tag in chat_actions(InnerLifePart1Mixin._avatar_capabilities(host))
+    assert sanitize_arguments("react_affectively", {"movement": movement})["movement"] == movement
+    for name, _ in extract_motion_commands(tag):
+        host._emit_avatar_motion(name)
+    host.bind_avatar_actions(lambda: ())
+    host._emit_avatar_motion(movement)
+    assert events == [{"name": movement, "group": "native", "index": 0}]
+
+
 @pytest.mark.parametrize("mode", ["play", "switched", "2d", "stale", "blocked"])
 def test_real_live_policy_path_with_fake_model(mode):
     frame = _frame()

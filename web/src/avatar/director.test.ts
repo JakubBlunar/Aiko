@@ -59,7 +59,7 @@ describe("native motion control", () => {
     const f = d.sample(4.2, { ...neutral, speaking: true, amplitude: 0.5 });
     expect(f.face.Speak).toBeGreaterThan(0.5);
     expect(f.face.Grin).toBe(0);
-    expect(d.sample(4.5, neutral).face.Grin).toBe(1);
+    expect(d.sample(4.5, neutral).face.Grin).toBe(0);
     expect(d.sample(6, neutral).active).toEqual([]);
   });
   it("accepts every installed cue and rejects inherited properties, stale pulses and priority inversion", () => {

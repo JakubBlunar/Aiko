@@ -29,7 +29,7 @@ export const gestures = [
   "tail_flick",
 ];
 export const overlays = [...Object.keys(effects), ...gestures];
-export const poses = ["wave", "rest_chin", ...seats];
+export const poses = ["wave", "rest_chin", "rub_eyes", "hold_book", ...seats];
 export const motionNames = ["nod", "shake", "bow", "dh", ...poses];
 export type Cue = {
   name: string;
@@ -47,6 +47,7 @@ export interface Context {
   thinking: boolean;
   sleep: string;
   energy: number;
+  lowEnergy?: boolean;
   arousal: number;
   valence: number;
   inertia: boolean;
