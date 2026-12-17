@@ -417,6 +417,11 @@ your placement. Each installation keeps its own choices.
 
 ## Kitchen and windowsill
 
+Compact grounding keeps the current area's layout and, if requested,
+one other area at home. Named surfaces report their actual contents.
+The compact kitchen view omits unplaced supplies. Reading a layout
+doesn't move Aiko or mark a room explored. Away scenes omit home layouts.
+
 The built-in kitchen keeps the original `kitchenette` ID and slug so
 existing locations, drink supplies, harvests and room links survive.
 Startup adds a sink and fitted cupboard in place. Custom room labels,

@@ -166,7 +166,7 @@ def menu(families, intention, rng):
     return options
 
 
-def context(items):
+def context(items, *, include_supplies=True):
     from app.core.world.furniture_surfaces import on_surface, surfaces
 
     sink = next((i for i in items if i.slug == "kitchen_sink" and i.state.get("home_kitchen")),
@@ -181,5 +181,6 @@ def context(items):
     pots = sink.state["home_kitchen"]["pots"]
     info = sink.state["home_kitchen"]
     change = ("The kitchen has changed. Exploring is optional. " if pending(info) else "")
+    supply = f" Empty herb pots available: {pots}." if include_supplies else ""
     return (change + "Kitchen layout. " + "; ".join(spots)
-            + f". Empty herb pots: {pots}. Use only offered actions to change it.")
+            + "." + supply + " Use only offered actions to change it.")

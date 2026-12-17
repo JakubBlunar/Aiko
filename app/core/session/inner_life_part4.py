@@ -175,6 +175,14 @@ class InnerLifePart4Mixin(DebugOverridesHostMixin):
                 return ""
             block = _render_line(ctx)
             if block and getattr(self, "_world_store", None) is not None:
+                from app.core.world.home_awareness import compact_layout
+
+                try:
+                    text = getattr(self, "_active_turn_user_text", "") or ""
+                    if details := compact_layout(self._world_store, text):
+                        block += "\n" + details
+                except Exception:
+                    log.debug("compact room layout unavailable", exc_info=True)
                 block += _WORLD_CAPABILITY_RULE
             return block
         except Exception:

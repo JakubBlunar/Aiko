@@ -90,6 +90,21 @@ def test_reading_corner_keeps_custom_labels_and_existing_seat_elsewhere(flat):
     assert choices(flat, "sit_down", chair)
 
 
+def test_compact_details_are_local_or_requested_and_never_a_visit(flat):
+    from app.core.world.home_awareness import compact_layout
+
+    flat.ensure_furnished_home(renovation=True)
+    flat.set_state(location_id=flat.get_location("desk").id)
+    assert "drawing board" in compact_layout(flat, "")
+    assert "reading light" not in compact_layout(flat, "I was reading a book.")
+    assert "reading light" in compact_layout(flat, "How about your reading corner?")
+    assert "windowsill" in compact_layout(flat, "What's above the sink?")
+    assert "windowsill" not in compact_layout(flat, "A sinking feeling.")
+    assert choices(flat, "explore_room", area="beanbag")
+    flat.travel_to_scene(flat.add_scene(name="Bus stop").id)
+    assert not compact_layout(flat, "kitchen")
+
+
 def test_rooms_additive_with_independent_discovery(flat):
     chair, _ = flat.add_item(name="Floral armchair", kind="furniture", given_by="user",
                              location_id=flat.get_location("beanbag").id)

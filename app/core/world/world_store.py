@@ -1990,17 +1990,10 @@ class WorldStore(
                 )
                 lines.append(f"Nearby at {loc.name}: {rendered}.")
         if at_home and loc:
-            from app.core.world import rooms
+            from app.core.world.home_awareness import layout
 
-            if layout := rooms.context(items, loc.id):
-                lines.append(layout)
-        if at_home and loc and (loc.slug == "kitchenette" or any(
-            word in user_text.casefold() for word in ("kitchen", "windowsill", "sink")
-        )):
-            from app.core.world import kitchen
-
-            if layout := kitchen.context(items):
-                lines.append(layout)
+            if details := layout(items, loc, user_text):
+                lines.append(details)
         held = [
             i for i in items
             if i.location_id is None and (i.kind or "") != "seed"
