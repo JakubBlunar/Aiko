@@ -32,6 +32,17 @@ from app.core.session.tool_pass_gate import (
 )
 
 
+def test_optional_home_inspection_for_change_questions():
+    from app.core.conversation.room_outcome import exploration_hint
+
+    for line in ("Didn't you notice something new too?", "Your appartment got rebuilt.",
+                 "What about the kitchen?"):
+        assert should_run_tool_pass(line, ["look_around"], context=GateContext()).run
+        assert "respond_directly" in exploration_hint(line, ["look_around"])
+        assert not exploration_hint(line, ["recall"])
+    assert not exploration_hint("Notice anything new about my poem?", ["look_around"])
+
+
 def test_saved_sketches_can_reach_room_inspection():
     for text in ("Please check page 1 of your sketchbook.", "What changed in your saved drawing?"):
         assert should_run_tool_pass(text, ["inspect_item"], context=GateContext()).run

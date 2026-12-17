@@ -432,6 +432,11 @@ recent discoveries in detail, other noticed areas by name, and a separate
 list of changed areas awaiting a visit. A newly seeded home provides no
 evidence of a renovation.
 
+An indirect invitation to notice something can make room tools available.
+Aiko can continue the subject, ask, inspect from where she is, or visit
+a room. The read-only snapshot separates home changes from the current
+inventory. It cannot establish an earlier appearance or a visit.
+
 The built-in kitchen keeps the original `kitchenette` ID and slug so
 existing locations, drink supplies, harvests and room links survive.
 Startup adds a sink and fitted cupboard in place. Custom room labels,

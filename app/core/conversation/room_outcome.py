@@ -162,7 +162,29 @@ class RoomChoices:
         )
 
 
+def exploration_hint(question, offered):
+    """Make checking possible without resolving an ambiguous question to the room."""
+    if "look_around" not in offered:
+        return ""
+    if not re.search(
+            r"\b(?:notice(?:d)? (?:anything|something) (?:new|different)(?: too)?(?=[?!. ]*$)|"
+            r"(?:changed?|different|new|rebuilt|renovated|explore|look around|overhaul)\b"
+            r".{0,55}\b(?:room|home|app?artment|kitchen|around you)|"
+            r"(?:room|app?artment|home|kitchen)\b.{0,55}\b(?:changed?|rebuilt|overhaul|"
+            r"different|new|renovated)|what about (?:your |the )?(?:kitchen|reading corner))\b",
+            question, re.I):
+        return ""
+    return ("Decide what they mean in context. If curious about your surroundings you can "
+            "check look_around once without moving. A hint might concern something else. "
+            "Use respond_directly when you know enough, would rather ask or don't want to "
+            "explore. No visit is expected.")
+
+
 def _guidance(question, offered, outcomes, *, later_read=False):
+    if exploration_hint(question, offered) and not outcomes:
+        return ("No walk was made. For an ambiguous hint, it's fine to ask what they mean. "
+                "A current layout alone cannot tell you what changed or stayed the same. "
+                "Respond in a sentence or two without inventing a past visit.")
     if not outcomes:
         if not _INVITATION.search(question) or not _CHANGES.intersection(offered or ()):
             return ""
@@ -247,6 +269,16 @@ def ground_room_reply(messages, start, question, offered, *, followup=False, las
                      "again. If asked about quantities, use the unchanged room state.")
     if last_result:
         index, data = later_read or last_result
+        if (not outcomes and not followup and messages[index].get("name") == "look_around"
+                and data.get("home_changes") and exploration_hint(question, offered)):
+            # The decision pass already saw the inventory. Keep the comparison
+            # distinct from incidental possessions when composing the reply.
+            here = data.get("here") or {}
+            data = {"home_changes": data["home_changes"], "spot": here.get("name"),
+                    "layout_here": data.get("layout_here")}
+            note = ("Inspection finished. Speak directly in one or two sentences. Use only "
+                    "these recorded changes. You can be curious about what you haven't "
+                    "explored yet. No walk, sensory details or further calls.")
         if stock and stock[2]:
             # A second action (e.g. sitting down) mustn't erase the first receipt
             # or make its quantity look like a property of the second result.
@@ -258,7 +290,11 @@ def ground_room_reply(messages, start, question, offered, *, followup=False, las
                 messages[at] = {**messages[at], "content": body}
         if not note:
             return bool(stock and stock[2])
-        if "confirmed" in outcomes and (data.get("moved_to") or data.get("arrived")):
+        if ("confirmed" in outcomes and data.get("moved_to") and data.get("discovery")
+                and set(outcomes["confirmed"]) == {"move_to"}):
+            note = ("Your visit and its recorded discovery are confirmed. If you like, "
+                    "react to that detail. Other changes remain open.")
+        elif "confirmed" in outcomes and (data.get("moved_to") or data.get("arrived")):
             note += (" I moved there myself. This records my location. "
                      "It tells me nothing about a change in the surroundings.")
         body = json.dumps({**data, "reply_guidance": note}, ensure_ascii=False)
@@ -273,6 +309,12 @@ def ground_room_reply(messages, start, question, offered, *, followup=False, las
                 "in stage directions.")})
         return True
     if note and start and messages[start - 1].get("role") == "user":
+        if (not followup and exploration_hint(question, offered)
+                and messages[start - 1].get("content") == question
+                and not messages[start - 1].get("images")):
+            user = messages[start - 1]
+            messages[start - 1] = {**user, "content": question + "\n\n[" + note + "]"}
+            return True
         messages.insert(start - 1, {"role": "system", "content": note})
         return True
     return False

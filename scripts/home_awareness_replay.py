@@ -128,11 +128,40 @@ def overview(root, client, args, embedder):
             assert world.list_items() == before
 
 
+def explore(root, client, args, embedder):
+    from app.llm.tools.base import ToolRegistry
+    from app.llm.tools.world import LookAroundTool, MoveToTool
+
+    for case, question in (
+        ("hint", "Didn't you notice something new too?"),
+        ("change", "I rebuilt your apartment. Want to look around?"),
+        ("pass", "Stay where you are. What about the kitchen?"),
+        ("poem", "Did you notice anything different about my poem?"),
+    ):
+        with apartment(root, case) as (db, world):
+            if case == "poem":
+                db.add_message("fiction:room", "user", "I shortened the last line to two words.")
+                db.add_message("fiction:room", "assistant", "I like the pause.")
+            registry = ToolRegistry()
+            host = SimpleNamespace(_world_store=world, _notify_world=lambda _: None,
+                                   update_world_state=lambda **kw: world.set_state(**kw).to_dict())
+            registry.register(LookAroundTool(host))
+            registry.register(MoveToTool(host))
+            start = world.get_state().location_id
+            snapshot = json.loads(LookAroundTool(host).run({}))
+            assert "No personal discoveries" in snapshot["home_changes"]
+            assert all(i["kind"] != "seed" for i in snapshot.get("carrying", []))
+            reply(root, client, args, db, world, question, registry=registry)
+            if case in {"pass", "poem"}:
+                assert world.get_state().location_id == start
+
+
 def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
         groups = {
+            "explore": explore,
             "overview": overview,
             "discovery": discovery,
             "layout": layout,

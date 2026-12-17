@@ -297,7 +297,9 @@ _FAMILY_PATTERNS: dict[str, re.Pattern[str]] = {
     # background workflow / MCP lane, not the brain ``ToolRegistry``.
     "world": _compile([
         r"room", r"move", r"couch", r"bed", r"desk", r"window",
-        r"bookshelf", r"kitchenette", r"beanbag", r"mirror",
+        r"bookshelf", r"kitchen(?:ette)?", r"windowsill", r"beanbag", r"mirror",
+        r"your (?:new |rebuilt |renovated )?(?:app?artment|flat|home)",
+        r"notice(?:d)? (?:anything|something) (?:new|different)(?: too)?(?=\s*[?!.]*$)",
         r"reading corner", r"armchair", r"side table", r"bedside lamp", r"nightstand",
         r"pinboard", r"drawing board", r"vanity", r"entrance hall", r"outgoing shelf",
         r"potting (?:bench|station)", r"harvest basket", r"drying hooks", r"herb rail",

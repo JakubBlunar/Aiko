@@ -82,6 +82,10 @@ def overview(items, text):
     if not (_HOME.search(text) and _CHANGE.search(text)) or re.search(
             r"\bmy (?:new )?(?:app?artment|flat|room)\b", text, re.I):
         return ""
+    return change_summary(items)
+
+
+def change_summary(items):
     events = list(changes(items))
     if not events:
         return "No remodel recorded here. I have no earlier layout or tour history to compare."

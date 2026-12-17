@@ -50,7 +50,7 @@ from app.core.infra.log_context import get_turn_id, reset_turn_id, set_turn_id
 from app.llm.search.turn_receipts import SearchReceipts, active_searches
 from app.core.conversation.lookup_request import asks_for_lookup, lookup_report
 from app.core.conversation.action_status import previous_garden_action
-from app.core.conversation.room_outcome import RoomChoices, ground_room_reply
+from app.core.conversation.room_outcome import RoomChoices, exploration_hint, ground_room_reply
 from app.core.world.watering_receipts import action_message
 from app.core.session.prompt_assembler import (
     PromptAssembler,
@@ -1995,6 +1995,11 @@ class TurnRunner:
         room_hint = self._room_choices.guidance(
             self._last_active_tools, indirect=indirect_room, question=room_question,
         ) if room_context else ""
+        if room_context and not room_hint:
+            if hint := exploration_hint(room_question, self._last_active_tools):
+                decision_messages = [*decision_messages[:-1],
+                                     {"role": "system", "content": hint},
+                                     *decision_messages[-1:]]
         user_index = len(messages) - 1
         for round_idx in range(effective_rounds):
             if self._is_stop_requested(stop_requested) or self._stop.is_set():

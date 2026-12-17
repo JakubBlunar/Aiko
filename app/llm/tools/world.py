@@ -207,7 +207,9 @@ class LookAroundTool:
                 "nearby. Call this when the user asks 'what are you doing "
                 "right now?' or about your surroundings, or when you want to "
                 "ground a reply in a specific detail the ambient summary "
-                "skipped. Skip it on ordinary turns -- your context already "
+                "skipped. At home this can distinguish recorded changes and visits. "
+                "Looking is read-only and does not walk you anywhere. "
+                "Skip it on ordinary turns -- your context already "
                 "includes a passive surroundings summary. This is the "
                 "structured world (her apartment, the garden, or a place "
                 "the user authored such as their room) -- it is NOT the "
@@ -244,6 +246,11 @@ class LookAroundTool:
         if current_loc is not None:
             here = items_by_loc.get(current_loc.id, [])
             out["here"] = _format_location(current_loc, items=here)
+            if hasattr(store, "in_home_scene") and store.in_home_scene():
+                from app.core.world.home_awareness import change_summary, layout
+
+                out["layout_here"] = layout(all_items, current_loc, "", compact=True)
+                out["home_changes"] = change_summary(all_items)
         else:
             out["here"] = None
         scene = store.current_scene() if hasattr(store, "current_scene") else None
@@ -264,7 +271,8 @@ class LookAroundTool:
                 "move_to only walks spots in this scene; call go_to_scene "
                 "to travel to another place."
             )
-        carried = items_by_loc.get(None, [])
+        # Unplanted seeds live in the seed inventory, not in Aiko's hands.
+        carried = [item for item in items_by_loc.get(None, []) if item.kind != "seed"]
         incoming = [row for row in store.drawing_loans("aiko") if row["proposed_by"] == "user"]
         if incoming:
             out["pending_drawing_loans"] = incoming

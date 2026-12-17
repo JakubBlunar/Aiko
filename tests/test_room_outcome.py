@@ -252,3 +252,12 @@ def test_later_observation_stays_with_its_item_and_does_not_transfer_to_next_act
     messages = [action, check, result("take_item", {"ok": True, "item_id": 6})]
     assert ground_room_reply(messages, 0, "", [])
     assert "No follow-up observation" in messages[-1]["content"]
+
+
+def test_remodel_question_read_does_not_turn_inventory_into_changes():
+    check = result("look_around", {"home_changes": "Library renovated", "here": {
+        "name": "desk", "items": ["mug"]}})
+    messages = [check]
+    assert ground_room_reply(messages, 0, "I rebuilt your apartment.", ["look_around"])
+    assert "Library renovated" in messages[-1]["content"]
+    assert "mug" not in messages[-1]["content"] and "mug" in check["content"]

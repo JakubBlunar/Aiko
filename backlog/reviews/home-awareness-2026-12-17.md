@@ -39,3 +39,14 @@ date here. One answer called it the addition date. The date-only trial
 above exercises the question about noticing. The runner now explicitly
 seeds both stream and tool calls. Reran layout at 71 and discovery at
 71 and 127 after verifying the seed path.
+
+## 5. Optional exploration
+
+In `explore` both seeds chose look_around for an invitation to inspect.
+For a less specific hint 71 inspected and 127 asked instead. Neither
+moved when asked to stay or used room tools for a question about a poem.
+A first trial confused a seed inventory with carrying an object. Another
+produced a spurious second tool call in prose. The final replies used
+a smaller comparison after inspection and showed neither failure. One
+called individual studio fixtures new even though the change evidence is
+area-level. The model still has latitude in how it describes the room.
