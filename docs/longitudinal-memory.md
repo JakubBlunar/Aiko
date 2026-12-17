@@ -203,6 +203,10 @@ before applying a draft, so a newer rename takes precedence.
 ## Topic digest recall
 
 The label and digest workers sample up to eight and sixteen memories respectively.
+Digest selection first removes records past their explicit relevance deadline,
+even when the most salient member has expired. Old history with no such
+deadline stays eligible. Labels and topic membership retain archival history.
+Topics below the usable minimum wait for the next interval without generation.
 They keep the representative first and rotate among subjects and contexts.
 In crowded groups they give distinct accounts and wording a chance before
 backfilling details. Matching copies from the same cited messages share a slot.

@@ -294,8 +294,10 @@ class TopicDigestWorker:
         for cluster in dense:
             rep = int(cluster.representative_id)
             cid = int(cluster.cluster_id)
-            sources = capture_sources(cluster, self._memory_store, limit=_MAX_SNIPPETS)
+            sources = self._sources(cluster)
             if sources.member_count < min_size:
+                # Dense history can have too little usable evidence for a summary.
+                retry_after[cid] = now + timedelta(seconds=self.interval_seconds)
                 continue
             cached = self._read_cache(rep)
             mem_id = self._cached_memory_id(cached)
@@ -332,7 +334,7 @@ class TopicDigestWorker:
                 break
             mem_id = None
             if draft and not timephrase.has_relative_deictic(draft["text"]):
-                if capture_sources(cluster, self._memory_store).fingerprint != sources.fingerprint:
+                if self._sources(cluster).fingerprint != sources.fingerprint:
                     continue
                 mem_id = self._write_digest(cluster, draft["text"], existing_id,
                                             sources=sources, summary_receipt=draft)
@@ -524,8 +526,8 @@ class TopicDigestWorker:
         except Exception:
             log.warning("topic_digest embed failed", exc_info=True)
             return None
-        sources = sources or capture_sources(cluster, self._memory_store, limit=_MAX_SNIPPETS)
-        if capture_sources(cluster, self._memory_store).fingerprint != sources.fingerprint:
+        sources = sources or self._sources(cluster)
+        if self._sources(cluster).fingerprint != sources.fingerprint:
             return None
         member_ids = sources.ids
         metadata = {
@@ -589,9 +591,12 @@ class TopicDigestWorker:
 
     # ── prompt + LLM ──────────────────────────────────────────────────
 
+    def _sources(self, cluster):
+        return capture_sources(cluster, self._memory_store, limit=_MAX_SNIPPETS,
+                               digest_at=self._clock())
+
     def _snippets_block(self, cluster: Any) -> str:
-        return capture_sources(cluster, self._memory_store, limit=_MAX_SNIPPETS).render(
-            max_chars=_MAX_SNIPPET_CHARS, now=self._clock())
+        return self._sources(cluster).render(max_chars=_MAX_SNIPPET_CHARS, now=self._clock())
 
     def _resolve_user_name(self) -> str:
         return resolve_user_name(self._user_display_name_provider)

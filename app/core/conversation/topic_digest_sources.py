@@ -100,7 +100,8 @@ def _spread_accounts(ordered, limit):
     return (first + rest)[:limit]
 
 
-def capture_sources(cluster, store, *, limit=16):
+def capture_sources(cluster, store, *, limit=16, digest_at=None):
+    """Keep archival evidence for labels. Digest inputs must pass recall's expiry gate."""
     rows, signatures = [], []
     for mid in sorted({int(mid) for mid in cluster.member_ids}):
         memory = store.get(mid)
@@ -113,6 +114,8 @@ def capture_sources(cluster, store, *, limit=16):
             ("salience", .5),
             ("relevance_until", None),
         )})
+        if digest_at is not None and not _source_live(row, "history", digest_at):
+            continue
         signature = _source_revision(row, store)
         if signature is not None:
             signatures.append((mid, signature))
