@@ -375,6 +375,9 @@ including the proposed reason and angle. An undated weekday gives no
 calendar date. A narrow check catches questions that assign the reporter
 a role in someone else's activity, while leaving direct questions about
 involvement and opinions available.
+Common first-person claims of watching, listening or visiting need
+support for Aiko's own experience in the cited summary phrase.
+She can still wonder how something sounded or imagine being there.
 The worker can restore the capital letter at the start of a quoted
 sentence. It saves the source wording.
 

@@ -579,3 +579,15 @@ def test_a_comparison_alone_supplies_no_experience_or_ownership():
     assert not assumes(account, "What do you think of the journals?", "Mira")
     assert not assumes(account, "Would you try a journal?", "Mira")
     assert not assumes("Mira went on the trip.", "How did you feel on the trip?", "Mira")
+
+
+def test_a_report_is_not_firsthand_access_to_what_it_describes():
+    from app.core.proactive.curiosity_seed_worker import _adds_experience as unsupported
+
+    report = "Nia watched the parade."
+    for claim in ("I've been listening to the parade.", "I watched the parade.",
+                  "When we visited the parade, what time did it start?"):
+        assert unsupported(report, claim, "Aiko")
+    assert not unsupported(report, "I wonder how the parade sounded.", "Aiko")
+    assert not unsupported(report, "What if I watched the parade?", "Aiko")
+    assert not unsupported("Aiko watched the parade.", "I watched the parade.", "Aiko")

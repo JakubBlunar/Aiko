@@ -185,6 +185,28 @@ def _adds_date(summary, seed):
                for date in _CALENDAR_DATE.findall(seed[key].casefold()))
 
 
+_EXPERIENCE = re.compile(
+    r"\b(?:I|we)(?:(?:['’]ve| have| had)(?: been)?| was| were)? "
+    r"(?P<verb>listened to|listening to|watched|watching|visited|visiting|saw|seen|"
+    r"attended|attending|tasted|tasting|tried|trying)\b", re.I)
+
+
+def _adds_experience(quote, question, assistant_name):
+    """Keep curiosity about a report from becoming a first-hand recollection."""
+    for match in _EXPERIENCE.finditer(question):
+        if re.search(r"\b(?:if|imagine|imagining|suppose|what if) $",
+                     question[:match.start()], re.I):
+            continue
+        verb = match["verb"]
+        # A report about another viewer or listener cannot establish Aiko was there.
+        if not assistant_name or not re.search(
+            rf"\b{re.escape(assistant_name)} (?:also )?(?:(?:has|had) (?:been )?|was )?"
+            rf"{re.escape(verb)}\b", quote, re.I,
+        ):
+            return True
+    return False
+
+
 def _assumes_participation(summary, question, user_name):
     """Distinguish an invitation to imagine from an assumed personal experience."""
     # A report about someone else can quite legitimately mention his or her things.
@@ -856,7 +878,8 @@ class CuriositySeedWorker:
                 seed["why"] = _source_phrase(summary_text, seed["why"])
                 if not seed["why"] or _adds_date(summary_text, seed):
                     continue
-                if _assumes_participation(summary_text, question, user_name):
+                if (_adds_experience(seed["why"], question, assistant_name)
+                        or _assumes_participation(summary_text, question, user_name)):
                     continue
                 if (_redirects_own_plan(summary_text, seed["why"], question, assistant_name)
                         or _assumes_creator(summary_text, question, user_name)):

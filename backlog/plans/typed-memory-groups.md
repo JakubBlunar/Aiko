@@ -837,3 +837,21 @@ and in one short report kept only the bakery clarification without its
 antecedent. Some replies themselves still elaborated on an unsupported
 premise. These results address source roles and leave event timing,
 self-contained wording and ordinary-use quality for further review.
+
+
+### First-hand claims inside a private question
+
+The local DeepSeek Q6K worker at seed 71 generated a claim of having
+listened to someone else's radio interview. The only cited evidence was
+the subject of the broadcast. The six raw worker outputs were identical
+on replay. The admission check removed that draft and kept the other
+two previously stored questions. Those still assumed pressure or a
+ritual. Controls distinguish a named witness, an imagined visit and
+a question about sound. The check covers common English first-person
+forms and doesn't establish that a matching verb refers to the same event.
+
+The affected-test selection reached 693 files through shared imports.
+The focused integration run covered the collector, notebook, question
+progress, cues, wants and delivery (682 tests and 121 subtests).
+A final focused rerun including the cropped-quote control passed
+145 tests and three subtests. Lint and backlog link checks passed.
