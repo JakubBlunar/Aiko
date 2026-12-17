@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Director } from "./director";
-import { legacyExpressions, neutral, overlays, seats } from "./catalogue";
+import { facialCues, legacyExpressions, neutral, overlays, seats } from "./catalogue";
 import { reportActions, update } from "./display";
 import { interpolate } from "./mixer";
 
@@ -29,10 +29,12 @@ describe("native motion control", () => {
     expect(d.sample(7, { ...neutral, pinned: "sit", reduced: true }).available).toEqual([
       "wave",
       "rest_chin",
+      ...facialCues,
     ]);
     expect(d.cue({ name: "stand" }, 7)).toBe(false);
     expect(d.sample(9, { ...neutral, seatAvailable: false, reduced: true }).available).toEqual([
       "wave",
+      ...facialCues,
     ]);
   });
   it("chooses comfortable seating only when free and yields to a reader", () => {

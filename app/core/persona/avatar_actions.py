@@ -11,6 +11,25 @@ ACTIONS = {
     "stand": "stand up",
     "sit": "sit on the stool",
     "sit_crossed": "settle into a cross-legged seat",
+    "bashful": "blush, glance down and peek back at a compliment",
+    "skeptical": "lift one brow in doubt",
+    "pout": "puff your cheeks in playful protest",
+    "beam": "close your eyes in a radiant smile",
+    "awestruck": "widen your eyes in wonder",
+    "smirk": "give a knowing half-smile while teasing",
+    "relieved": "close your eyes and soften as tension passes",
+    "playful_wink": "wink with a crooked smile for an inside joke",
+    "side_eye": "give a teasing sideways look, then crack a smile",
+    "oops": "wince and smile at your own small mistake",
+    "all_ears": "perk your ears and lean in with curiosity",
+    "sympathy": "soften your gaze and dip your head in sympathy",
+    "aha": "light up with an idea and lift a finger",
+    "little_shrug": "give a palms-up shrug when unsure",
+    "cheer_on": "give a small fist pump in encouragement",
+    "grateful": "put a hand over your heart and bow in thanks",
+    "gentle_no": "gently shake your head and raise a palm to decline",
+    "peace_sign": "flash a playful V sign for a little victory",
+    "pinky_promise": "offer your little finger to seal a promise",
 }
 
 
@@ -28,7 +47,7 @@ def chat_actions(flags: dict[str, bool] | None) -> str:
     if not lines:
         return ""
     return (
-        "Additional optional body movements available right now. Use at most one "
+        "Optional movements and facial expressions available right now. Use at most one "
         "inline when it fits. Never say or describe the tag.\n" + "\n".join(lines)
     )
 

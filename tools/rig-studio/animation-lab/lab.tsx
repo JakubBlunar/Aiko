@@ -4,7 +4,16 @@ import { Live2DAvatar } from "@/features/avatar/Live2DAvatar";
 import { useAssistantStore as store } from "@/store";
 import { selectRenderer, display, useDisplay, update, rigSource } from "@/avatar/display";
 import { RendererSettings } from "@/avatar/RendererSettings";
-import { hints, legacyExpressions, overlays, motionNames, poses } from "@/avatar/catalogue";
+import {
+  facialCues,
+  everydayCues,
+  isFacialCue,
+  hints,
+  legacyExpressions,
+  overlays,
+  motionNames,
+  poses,
+} from "@/avatar/catalogue";
 import type { Inspection } from "@/avatar/NativeAvatar";
 import type { AvatarProfile, ResolvedOutfit, BackchannelHint } from "@/types";
 import "./lab.css";
@@ -37,8 +46,19 @@ const touches: Record<string, [number, number]> = {
   head_pat: [0.6, 2000],
   cuddle: [1, 3000],
 };
+const phrases: Record<string, [string, string]> = {
+  question: ["What do you think we should do next?", "curious"],
+  compare: ["We can either take the train or go on foot.", "neutral"],
+  explain: ["First we follow the path, then we turn left.", "neutral"],
+  thanks: ["Thank you for staying with me.", "warm"],
+  delight: ["We did it! Look at that!", "excited"],
+  reassure: ["It's okay. Take your time.", "gentle"],
+  stop: ["", "neutral"],
+};
 const options = {
+  speech: Object.keys(phrases),
   renderer: ["3d", "2d"],
+  camera: ["full", "portrait"],
   motion: motionNames,
   overlay: overlays,
   expression: ["neutral", ...Object.keys(legacyExpressions)],
@@ -46,6 +66,8 @@ const options = {
   state: [
     "awake",
     "listening",
+    "hearing",
+    "pause_in_speech",
     "thinking",
     "typing",
     "reading",
@@ -73,6 +95,7 @@ let counter = 0;
 function reset() {
   inspect.expression = "";
   inspect.angle = 0;
+  inspect.portrait = false;
   inspect.offset = -performance.now() / 1000;
   inspect.time = undefined;
   update({ pinned: undefined, reduced: false });
@@ -81,8 +104,11 @@ function reset() {
     avatarMotion: null,
     avatarOverlay: null,
     ttsState: "idle",
+    ttsText: "",
     audioAmplitude: 0,
     voiceMode: "off",
+    currentPartial: "",
+    audioLevel: 0,
     turnInProgress: false,
     composing: false,
     avatarCovered: false,
@@ -133,8 +159,10 @@ function command(kind: string, value: string) {
   }
   if (!Object.hasOwn(options, kind) || !options[kind as keyof typeof options].includes(value))
     throw Error("Unknown lab action");
+  if (kind === "camera") inspect.portrait = value === "portrait";
   if (kind === "renderer") {
     inspect.frame = undefined;
+    inspect.portrait = false;
     selectRenderer(value === "3d", false);
   }
   if (kind === "reaction") {
@@ -175,9 +203,25 @@ function command(kind: string, value: string) {
         duration_ms: touches[value][1],
       },
     });
+  if (kind === "speech") {
+    const [ttsText, reaction] = phrases[value];
+    inspect.expression = "";
+    store.setState({
+      ttsText,
+      reaction,
+      ttsState: ttsText ? "speaking" : "idle",
+      audioAmplitude: ttsText ? 0.54 : 0,
+    });
+  }
   if (kind === "state")
     store.setState({
-      voiceMode: value === "listening" || value === "thinking" ? value : "off",
+      voiceMode: ["listening", "hearing", "pause_in_speech"].includes(value)
+        ? "listening"
+        : value === "thinking"
+          ? value
+          : "off",
+      currentPartial: value === "hearing" || value === "pause_in_speech" ? "Example" : "",
+      audioLevel: value === "hearing" ? 0.24 : 0,
       turnInProgress: value === "thinking",
       composing: value === "typing",
       reaction: value === "tired" ? "tired" : s.reaction === "tired" ? "neutral" : s.reaction,
@@ -198,6 +242,7 @@ function command(kind: string, value: string) {
             }
           : null,
       ttsState: value === "talk" ? "speaking" : "idle",
+      ttsText: "",
       audioAmplitude: value === "talk" ? 0.6 : 0,
       liveEmbodiment:
         value === "stretching" || value === "making_tea"
@@ -234,6 +279,7 @@ function status() {
     available: s.available,
     frame: s.ready ? inspect.frame : null,
     angle: inspect.angle,
+    camera: inspect.portrait ? "portrait" : "full",
     paused: inspect.time !== undefined,
   };
 }
@@ -288,7 +334,12 @@ function Lab() {
                   ? [
                       frame?.current,
                       frame?.route ? "moving" : frame?.idle,
-                      frame?.motion || frame?.arm || frame?.moment.name || frame?.expression,
+                      frame?.facial?.name ||
+                        frame?.arm ||
+                        frame?.gesture?.kind ||
+                        frame?.motion ||
+                        frame?.moment.name ||
+                        frame?.expression,
                       ...(frame?.active ?? []),
                     ]
                       .filter(Boolean)
@@ -322,9 +373,29 @@ function Lab() {
             </button>
           </>
         )}
+        <section>
+          <h2>Facial expressions</h2>
+          {view.ready && (
+            <button
+              aria-pressed={!!inspect.portrait}
+              onClick={() => command("camera", inspect.portrait ? "full" : "portrait")}
+            >
+              Face close-up
+            </button>
+          )}
+          {buttons(
+            "motion",
+            facialCues.filter((name) => !everydayCues.some((key) => key === name)),
+          )}
+        </section>
+        <section>
+          <h2>Everyday reactions</h2>
+          {buttons("motion", [...everydayCues])}
+        </section>
         {[
           "motion",
           "state",
+          "speech",
           "outfit",
           "overlay",
           "reaction",
@@ -335,7 +406,12 @@ function Lab() {
         ].map((k) => (
           <section key={k}>
             <h2>{k}</h2>
-            {buttons(k, options[k as keyof typeof options])}
+            {buttons(
+              k,
+              k === "motion"
+                ? options.motion.filter((name) => !isFacialCue(name))
+                : options[k as keyof typeof options],
+            )}
           </section>
         ))}
         <p>Simulated events only. No chat connection or microphone.</p>

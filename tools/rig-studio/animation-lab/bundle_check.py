@@ -64,10 +64,28 @@ async def run():
         assert await page.get_by_role("button", name="Live2D", exact=True).is_disabled()
         assert (await lab.status())["available"] == [
             "wave", "rub_eyes", "hold_book", "stretch", "sip_tea", "giggle", "sit", "sit_crossed",
+            "bashful", "skeptical", "pout", "beam", "awestruck", "smirk", "relieved",
+            "playful_wink", "side_eye", "oops", "all_ears", "sympathy",
+            "aha", "little_shrug", "cheer_on",
+            "grateful", "gentle_no", "peace_sign", "pinky_promise",
         ]
         await page.locator("summary").click()
         await page.get_by_text("Keep the original creator", exact=False).wait_for()
         (PRIVATE / "bundled.png").write_bytes(await lab.capture())
+        await lab.command("pause", "on")
+        await lab.command("motion", "sit_crossed")
+        await lab.command("step", 8)
+        for outfit, angle in [("day", 90), ("pajamas", 135), ("pajamas_hooded", -90)]:
+            await lab.command("outfit", outfit)
+            frame = (await lab.command("angle", angle))["frame"]
+            assert frame["current"] == "sit_crossed" and frame["outfit"] == outfit
+            (PRIVATE / f"bundled-crossed-{outfit}.png").write_bytes(await lab.capture())
+        await lab.command("angle", 0)
+        await lab.command("speech", "thanks")
+        speaking = (await lab.command("step", 0.8))["frame"]
+        assert speaking["gesture"]["kind"] == "heart" and speaking["face"]["Speak"] > 0
+        await lab.command("speech", "stop")
+        assert not (await lab.command("step", 1))["frame"].get("gesture")
         await page.wait_for_load_state("networkidle")
         profile["entry_filename"] = "Alexia.model3.json"
         profile["cubism_version"] = 3

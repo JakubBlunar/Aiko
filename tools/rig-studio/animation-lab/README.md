@@ -4,7 +4,7 @@ Open [Motion lab](http://127.0.0.1:5189/) after starting the container below. Th
 
 ## Try a performance
 
-1. Choose **sit**, wait for the landing and choose **thinking**. Orbit with the camera slider. The right arm solves toward a moving chin target. Select **awake** to release, or choose **rest chin** to request a short deliberate hold.
+1. Choose **sit**, wait for the landing and choose **thinking**. Orbit with the camera slider to watch the fingertip meet the chin after a sideways glance. Select **awake** to release, or choose **rest chin** for the separate seated hand support.
 2. Trigger **talk**, **nod** and **wink left**. Try **sit crossed** during speech. Switch to **Live2D** and back. The speech and reaction remain in the store. A new controller starts from the world or pinned pose. A partial 3D movement ends at handoff.
 3. Choose **reading** under State. Aiko sits, raises an open book and scans each line. Choose **awake** to put it away. Use **hold_book** under Motion to keep her current pose for a brief reading gesture. During that gesture, try **listening** and **awake** to see her look up and resume. Choose **tired** and wait about four seconds for a spontaneous eye rub, or trigger **rub_eyes** under Motion.
 4. **Pause** freezes the 3D clock. Advance one 24 fps frame or half a second at a time. **Reset** releases the cues. To inspect an unscaled expression, select its original file alias under Expression. Use neutral to release the preview. Switch to Live2D for a visual comparison. Camera orbit and seeking apply to 3D only.
@@ -19,6 +19,16 @@ Use **amused**, then **talk**, then **awake** to check the grin. The 3D mouth
 reserves the jaw through the whole utterance and any remaining metered playback.
 New grins wait 180 ms before fading in. After speech, a sustained expression can
 return after 650 ms of quiet. One-shot grins interrupted by speech expire.
+
+Use **Speech** to try a question, comparison, explanation, thanks, delight
+or reassurance. Select **stop** to watch the hands settle. These controls
+simulate a spoken chunk and its audio meter locally. They never synthesize audio.
+[Speech gestures](../../../web/src/avatar/speechGestures.ts) interpret the
+active TTS chunk and reaction, then wait for a voiced frame. A question lifts
+one palm. Alternatives shift emphasis between palms. A longer utterance can
+pick up a new beat on a rise in volume. This is phrase-level timing without
+word timestamps. The frame inspector exposes movement values only. Explicit
+arm motions, props, sleep, reduced motion and seat changes take priority.
 
 Low vitality, a tired mood or reaction, drowsiness and winding down can trigger
 an eye rub during quiet time. Both hands follow the head, with the right hand
@@ -117,6 +127,19 @@ authoring steps below require the private inputs.
   an elbow correction. Inspect deformed results after changing either weights or IK.
   Transition samples include both endpoints (55, 75, 67, 49). Each idle loop has
   288 frames. Check Resting, Listening and Drowsy in all three poses.
+  The crossed-leg fit drives the shin, knee helper and ankle rotations.
+  The vertex shader restores hip volume after skinning and transforms the
+  normals with the surface. Keep this correction shared across clothing and
+  body meshes. Check the hip contact area from the side and rear, the front
+  cushion edge against the heel and both cuffs at the shin crossing.
+  `bundle_check.py` saves three crossed-seat views of the packaged rig.
+  The casual trousers have separate illustrated panels. At upload,
+  [crossedFit](../../../web/src/avatar/crossedFit.ts) anchors each upper
+  leg panel to its own thigh and the center panel to the hips, fading
+  into the original cut before the waistband and knee. The jacket hem
+  and pocket details lift with each knee. Inspect the drawcord, front
+  seam and rivets during both transitions. These corrections apply only
+  to the casual outfit and leave the bundled artwork and file hash intact.
 - [Director](../../../web/src/avatar/director.ts) blends store events, speech,
   expressions, movement and posture. Add native gestures to the catalogue and
   director, gate them by pose and test cancellation. Match the server's
@@ -124,6 +147,21 @@ authoring steps below require the private inputs.
   3D canvas reports available actions. Keep standalone capabilities in
   [bundled_avatar.py](../../../app/core/persona/bundled_avatar.py) in sync with
   supported reactions, accessories and outfits. Live2D has its own channel engine.
+
+### Finger bends and closed grips
+
+Use the mixer's `shapeHand` for new grips. Fists and pointing share a curl
+that gathers each digit from its spread in the rest pose. The index can
+stay extended independently. The thumb folds across the closed fingers.
+[Finger skinning](../../../web/src/avatar/fingerSkin.ts) adjusts the palm,
+glove and finger weights once on mesh upload, before the GPU buffers are
+created. Keep the webbing shared and the free finger rings independent.
+The packed model and Blender source retain their original weights.
+
+After a re-export, run `fingerSkin.test.ts` against the bundle and inspect
+**Cheer on**, **Aha**, **Rub eyes** and **Stretch** from the front and sides.
+Check the first finger segment for a second bend, the glove openings for
+clipping and the book and cup for grip contact.
 
 ### Package a reviewed change
 
@@ -153,6 +191,60 @@ and reduced motion are temporary. The OS reduced-motion preference also applies.
 
 Use the [sandbox settings view](http://127.0.0.1:5189/?settings) to exercise file import, reload, pose lock and rollback without opening the real application. This view uses the lab's own browser storage.
 
+### Facial expressions
+
+Use **Facial expressions** to try bashful, skeptical, pout, beam, awestruck,
+smirk and relieved. Select **Face close-up** for a head-tracking camera in
+any pose. In the inspector use `{"kind":"camera","value":"portrait"}` or
+`{"kind":"camera","value":"full"}`. Pause and advance about 0.9 seconds.
+Each runs once, blends into the next cue if interrupted and returns to the
+underlying reaction. Try **Speech** while awestruck to check jaw ownership.
+Reduced motion keeps the facial shapes and drops the extra gaze, head and ear movement.
+
+These are native 3D choices. A ready display offers them through the same
+menu as gestures. For example, chat can use `[[motion:bashful]]` and live
+voice can use `react_affectively` with `movement` set to `bashful`.
+In the inspector use `animation_trigger` with `{"kind":"motion","value":"bashful"}`.
+The **Expression** section still previews the original expression files.
+
+[Expressions](../../../web/src/avatar/expressions.ts) derives a one-sided smile,
+lip and cheek shapes and curved lashes from the rest mesh at load time. Check
+those offsets against the eyes, mouth and blush layer if the head changes.
+
+### Everyday reactions
+
+Try **Everyday reactions** in full view for the hand gestures. Each button
+fires one optional chat or live voice action through the same menu as
+the facial expressions. The expressions keep working when a wave or
+chin rest has the hands occupied. Reduced motion keeps the face alone.
+
+| Cue | What to look for |
+| --- | --- |
+| `playful_wink` | One curved eyelid, a crooked smile and an ear flick |
+| `side_eye` | A sideways glance followed by a suppressed smile |
+| `oops` | A brief wince, blush and sheepish glance |
+| `all_ears` | A curious lean with one ear perking first |
+| `sympathy` | Lowered ears and a slow nod that softens into a smile |
+| `aha` | A quick blink and an index finger raised beside the face |
+| `little_shrug` | Shoulders rise as the palms turn up |
+| `cheer_on` | Two small fist pumps, the second softer |
+| `grateful` | A hand over the heart, a short bow, then a smile as she looks up |
+| `gentle_no` | One palm raised with a small head shake that settles into a tilt |
+| `peace_sign` | A V beside her cheek with a wink as the hand reaches its peak |
+| `pinky_promise` | A glance down at her little finger, a reach towards you and a nod |
+
+For a new expression with a hand pose, register the cue and side in
+[`handCues`](../../../web/src/avatar/expressions.ts). Use 1 for her left,
+-1 for her right and 0 for both. The director reserves the arms through
+the release, including a change to a face-only reaction. The mixer uses
+the same entries to solve each wrist and the rig tests sample all three
+seats with and without interruption.
+
+Try starting **Speech** while a hand is raised. Speech controls the jaw
+throughout. The speech gestures wait for the hands to settle. To check a
+release mid-gesture, pause, trigger **aha**, step one second, then trigger
+**side eye** and step through the drop.
+
 ### Quiet moments and stretching
 
 After **Reset**, leave the cursor outside the stage. With the lab's fixed random
@@ -166,6 +258,24 @@ directed attention, tiredness, gestures and reduced motion.
 The director performs one stretch per activity and lowers the arms when
 conversation interrupts. It also offers `stretch` to chat and live voice
 when the active 3D rig has free hands. These movements never change world state.
+
+### Conversation
+
+Under **State**, try **listening** for an open mic, then **hearing** for
+active speech. After a second choose **pause in speech** to see a small
+dip and blink. The lab supplies synthetic input. In the app, the 3D
+controller reads a flag for partial speech recognition, the input meter
+and the current listening posture. The meter alone cannot start a nod.
+Try each **Backchannel** while listening. The same seven hints used by
+voice chat drive small, silent reactions with a short cooldown.
+
+Choose **thinking**. Her eyes move first. On a longer wait she may bring
+a fingertip to her chin, lift it slightly and settle again. She lowers it
+even if the wait continues. The gesture has a 15 to 25 second cooldown.
+Choose **talk** or **hearing** mid-reach to check the release. **Reset**
+starts a fresh sequence. The inspector exposes the offsets in `frame.turn`.
+Reduced motion and the live `hold_still` and `give_space` postures suppress
+the conversation layer. Speech retains control of the jaw.
 
 ### Tea, laughter and listening
 
@@ -212,6 +322,8 @@ This process owns a fresh headless browser, separate from the visible lab and Ai
 | `animation_frame` | `{"angle":0,"advance_seconds":2.5}` | Hold the seated pose and return a PNG |
 | `animation_trigger` | `{"kind":"motion","value":"rest_chin"}` | Start hand support |
 | `animation_trigger` | `{"kind":"motion","value":"rub_eyes"}` | Trigger a two-handed eye rub |
+| `animation_trigger` | `{"kind":"speech","value":"compare"}` | Present two alternatives with the hands |
+| `animation_trigger` | `{"kind":"speech","value":"stop"}` | End simulated speech |
 | `animation_trigger` | `{"kind":"state","value":"reading"}` | Start a seated reading activity |
 | `animation_frame` | `{"angle":60,"advance_seconds":1.5}` | Inspect hand placement from the side |
 

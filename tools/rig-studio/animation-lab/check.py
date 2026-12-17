@@ -40,6 +40,10 @@ async def run():
         options = await page.evaluate("animationLab.options")
         assert (await lab.status())["available"] == [
             "wave", "rub_eyes", "hold_book", "stretch", "sip_tea", "giggle", "sit", "sit_crossed",
+            "bashful", "skeptical", "pout", "beam", "awestruck", "smirk", "relieved",
+            "playful_wink", "side_eye", "oops", "all_ears", "sympathy",
+            "aha", "little_shrug", "cheer_on",
+            "grateful", "gentle_no", "peace_sign", "pinky_promise",
         ]
         await send("pause", "on")
         await photo("casual")
@@ -65,6 +69,52 @@ async def run():
         assert (await send("step", 1))["frame"]["interaction"]["giggle"] == 1
         await photo("giggle")
         await send("reset")
+        await send("pause", "on")
+        await send("state", "listening")
+        assert (await send("step", 1))["frame"]["turn"]["tilt"] == 0
+        await send("state", "hearing")
+        assert (await send("step", 1.1))["frame"]["turn"]["tilt"] > 5
+        await send("state", "pause_in_speech")
+        await send("step", 0.22)
+        assert (await send("step", 0.32))["frame"]["turn"]["pitch"] > 1
+        await send("backchannel", "concern")
+        assert (await send("step", 0.62))["frame"]["turn"]["brow"] < -0.8
+        await send("state", "thinking")
+        assert (await send("step", 0.75))["frame"]["eyes"][0] > 0.4
+        assert (await send("step", 1.6))["frame"]["turn"]["ponder"] == 1
+        await photo("ponder")
+        await send("state", "talk")
+        answer = (await send("step", 0.4))["frame"]
+        assert 0.45 < answer["turn"]["ponder"] < 0.55 and answer["face"]["Speak"] > 0
+        assert (await send("step", 0.48))["frame"]["turn"]["ponder"] == 0
+        await send("reset")
+        await send("pause", "on")
+        await page.get_by_role("button", name="Face close-up").click()
+        assert (await lab.status())["camera"] == "portrait"
+        for value in (
+            "bashful", "skeptical", "pout", "beam", "awestruck", "smirk", "relieved",
+            "playful_wink", "side_eye", "oops", "all_ears", "sympathy",
+            "aha", "little_shrug", "cheer_on",
+            "grateful", "gentle_no", "peace_sign", "pinky_promise",
+        ):
+            assert value in options["motion"]
+            await send("motion", value)
+            f = (await send("step", 0.9))["frame"]
+            assert f["expression"] == value and f["facial"]["weight"] == 1
+            if value == "beam":
+                assert min(f["blink"]) == 1 and f["face"]["Arc"] == 1
+            if value == "awestruck":
+                assert f["face"]["Speak"] > 0.4 and f["face"]["Stars"] > 0.4
+            if value == "playful_wink":
+                assert f["blink"] == [1, 0]
+            if value in (
+                "aha", "little_shrug", "cheer_on",
+                "grateful", "gentle_no", "peace_sign", "pinky_promise",
+            ):
+                assert f["handAccent"] > 0.95
+            await photo("face-" + value)
+            assert not (await send("step", 3))["frame"].get("facial")
+        assert (await send("reset"))["camera"] == "full"
         await send("pause", "on")
         for value in options["expression"][1:]:
             await send("expression", value)
@@ -178,7 +228,7 @@ async def run():
         await send("state", "listening")
         await page.screenshot(path=PRIVATE / "mobile.png")
         assert not lab.errors, lab.errors
-        print("Both renderers, 16 expressions, 22 pulses, 28 reactions and all routes passed")
+        print("Both renderers, 19 native reactions, legacy effects and all routes passed")
         await page.goto(ORIGIN + "/?settings")
         await page.wait_for_function("!!window.animationLab")
         await send("covered", "on")

@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { decode } from "./mixer";
+import { bytes, decode, position, skinTransform } from "./mixer";
+import { casualFit, hemMotion } from "./crossedFit";
 import type { Bundle } from "./renderer";
 import { visibleInOutfit, wardrobeNotice } from "./wardrobe";
 
@@ -31,6 +32,64 @@ it("keeps footwear and hair masks independent from the garment selection", () =>
 });
 
 const path = resolve("../app/core/persona/models/aiko/aiko.json.gz");
+it("keeps the crossed jogger caps on their own hips without stretching the center seam", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const pose = decode(rig.seats[1].idles.Resting[0][0]);
+  for (const name of panels) {
+    const mesh = rig.meshes.find((m) => m.name === name)!;
+    const base = decode(mesh.v);
+    const [ids, chair, crossed] = mesh.fit!;
+    const fit = casualFit(name, base, [ids, decode(chair), decode(crossed)], rig, pose)!;
+    expect(fit[1]).toEqual(decode(chair));
+    expect(fit[2].every(Number.isFinite)).toBe(true);
+    const rest = ids.map((id) => Array.from(base.subarray(id * 17, id * 17 + 3)));
+    const moved = ids.map((id, i) =>
+      position(
+        skinTransform(pose, base, id * 17),
+        rest[i].map((x, k) => x + fit[2][6 * i + k]),
+      ),
+    );
+    if (name !== "Joggers / seat") {
+      const sign = name.endsWith(".L") ? 1 : -1;
+      expect(Math.min(...moved.map((p) => sign * p[0])), name).toBeGreaterThan(-0.012);
+    }
+    const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, k) => v - b[k]));
+    const index = new Map(ids.map((id, i) => [id, i]));
+    const triangles = new Uint16Array(bytes(mesh.i));
+    let longest = 0;
+    for (let i = 0; i < triangles.length; i++) {
+      const a = index.get(triangles[i]);
+      const b = index.get(triangles[i % 3 === 2 ? i - 2 : i + 1]);
+      if (a === undefined || b === undefined || Math.min(rest[a][2], rest[b][2]) < 0.81) continue;
+      longest = Math.max(longest, distance(moved[a], moved[b]) / distance(rest[a], rest[b]));
+    }
+    expect(longest, name).toBeGreaterThan(0.95);
+    expect(longest, name).toBeLessThan(2.2);
+  }
+
+  for (const left of [true, false]) {
+    const mesh = rig.meshes.find((m) => m.name === "Gilet / back and side" + (left ? ".L" : ".R"))!;
+    const [ids, chair, crossed] = mesh.fit!;
+    const [vertices, normal, folded, hem] = casualFit(
+      mesh.name,
+      decode(mesh.v),
+      [ids, decode(chair), decode(crossed)],
+      rig,
+      pose,
+    )!;
+    expect(new Set(vertices).size).toBe(vertices.length);
+    expect(normal.slice(ids.length * 6).every((x) => x === 0)).toBe(true);
+    expect(folded.slice(0, ids.length * 6)).toEqual(decode(crossed));
+    expect(hem!.raised.every(Number.isFinite)).toBe(true);
+    for (const route of [rig.routes[1], rig.routes[2]]) {
+      const lifts = route.map(([frame, , fit]) => hemMotion(left, rig, decode(frame), fit[1]).lift);
+      expect(lifts[0]).toBe(0);
+      expect(lifts.at(-1)).toBe(0);
+      expect(Math.max(...lifts)).toBeGreaterThan(0.95);
+    }
+  }
+});
+
 it("binds the installed artwork, pocket trim and both seated fits", () => {
   const { meshes }: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
   expect(wardrobeNotice(meshes)).toBe("");
