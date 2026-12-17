@@ -207,6 +207,13 @@ vote. A different majority is a review signal only. Scores describe the
 current snapshot, not historical placement decisions. The report is
 read-only and runs outside conversation turns.
 
+An automatic name with only generic words, or one supported by at
+most one sampled account despite repeated terms elsewhere, can get
+a second look within the label worker's usual batch. This English
+word-overlap check needs four distinct accounts. Another weak title
+leaves the old one in place. A completed review waits for a new
+fingerprint. A user-pinned name bypasses review.
+
 ## Topic digest recall
 
 The label and digest workers sample up to eight and sixteen memories respectively.

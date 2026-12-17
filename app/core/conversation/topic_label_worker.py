@@ -30,6 +30,7 @@ attach an override to.
 """
 from __future__ import annotations
 
+from collections import Counter
 import json
 import logging
 import re
@@ -39,6 +40,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any, Callable
 
 from app.core.proactive.idle_worker import WorkSignal, pressure_from_count
+from app.core.proactive.topic_match import content_words
 from app.core.infra import timephrase
 from app.core.conversation.topic_digest_sources import capture_sources
 
@@ -57,7 +59,9 @@ _KV_PREFIX = "aiko.topic_label."
 _SYSTEM_PROMPT = (
     "You name a cluster of an AI companion's memories with a short topic "
     "label. You are given a few memory snippets that were grouped together "
-    "because they are about the same thing. Return a 2-5 word noun phrase "
+    "by similarity. Prefer a concrete theme supported by several entries. "
+    "If themes differ, cover the recurring ones rather than a striking outlier. "
+    "Return a 2-5 word noun phrase "
     "naming the shared topic (e.g. 'weekend hiking plans', 'taste in music', "
     "'work stress', 'childhood in Poland'). Be specific and concrete. Do NOT "
     "use the words 'memories', 'cluster', 'topic', or 'group'. "
@@ -95,6 +99,32 @@ def _trim(text: str | None, *, max_chars: int) -> str:
     if len(flat) <= max_chars:
         return flat
     return flat[: max_chars - 1].rstrip(",;: ") + "\u2026"
+
+
+def label_drift(label, sources):
+    """Flag generic names or one-off details against independent sample lines."""
+    broad = set("personal moments moment general shared everyday daily things miscellaneous life "
+                "experiences experience conversations plans memories topic group cluster stuff "
+                "updates various activity activities".split())
+
+    def terms(text):
+        return {word.removesuffix("s") for word in content_words(text) - broad}
+
+    distinct = {}
+    for row in sources.rows:
+        key = row.source_message_id or row.content.casefold()
+        distinct.setdefault(key, terms(row.content))
+    if len(distinct) < 4:
+        return ""
+    named = terms(label)
+    if not named:
+        return "generic"
+    counts = Counter(w for words in distinct.values() for w in words)
+    # A name for an isolated example should not stand for a recurring theme.
+    if (max(counts.values(), default=0) >= 3
+            and sum(bool(named & words) for words in distinct.values()) <= 1):
+        return "weak_overlap"
+    return ""
 
 
 class ClusterLabelWorker:
@@ -192,6 +222,7 @@ class ClusterLabelWorker:
         )
 
         reapplied = 0
+        review = {}
         todo: list[Any] = []
         for cluster in clusters:
             rep = int(cluster.representative_id)
@@ -204,6 +235,11 @@ class ClusterLabelWorker:
                 user_pinned or cached.get("fingerprint") == sources.fingerprint
             ):
                 label = str(cached.get("label") or "").strip()
+                if (not user_pinned and not cached.get("reviewed")
+                        and label_drift(label, sources)):
+                    review[rep] = (label, sources.fingerprint)
+                    todo.append(cluster)
+                    continue
                 if label and label != (cluster.summary or ""):
                     if self._topic_graph.set_cluster_label(
                         int(cluster.cluster_id), label, expected=cluster
@@ -229,11 +265,21 @@ class ClusterLabelWorker:
                     or capture_sources(cluster, self._memory_store, limit=_MAX_SNIPPETS).fingerprint
                     != sources.fingerprint):
                 continue
+            rep = int(cluster.representative_id)
+            if rep in review:
+                # Reject another weak proposal without repeatedly polling the
+                # model on unchanged evidence. A manual rename always wins.
+                old, fingerprint = review[rep]
+                if (fingerprint != sources.fingerprint
+                        or (self._read_cache(rep) or {}).get("user_pinned")):
+                    continue
+                if label_drift(label, sources):
+                    label = old
             if self._topic_graph.set_cluster_label(int(cluster.cluster_id), label,
                                                    expected=cluster):
                 self._write_cache(
                     int(cluster.representative_id), label, int(cluster.size),
-                    fingerprint=sources.fingerprint,
+                    fingerprint=sources.fingerprint, reviewed=rep in review,
                 )
                 labeled += 1
 
@@ -250,6 +296,7 @@ class ClusterLabelWorker:
             "checked": len(clusters),
             "labeled": labeled,
             "reapplied": reapplied,
+            "flagged": len(review),
             "pending": max(0, len(todo) - labeled),
         }
 
@@ -268,11 +315,13 @@ class ClusterLabelWorker:
             return None
         return parsed if isinstance(parsed, dict) else None
 
-    def _write_cache(self, rep: int, label: str, size: int, *, fingerprint="") -> None:
+    def _write_cache(self, rep: int, label: str, size: int, *, fingerprint="",
+                     reviewed=False) -> None:
         try:
             self._kv_set(
                 _KV_PREFIX + str(rep),
-                json.dumps({"label": label, "size": int(size), "fingerprint": fingerprint}),
+                json.dumps({"label": label, "size": int(size), "fingerprint": fingerprint,
+                            "reviewed": reviewed}),
             )
         except Exception:
             log.debug("topic_label: cache write failed (rep=%s)", rep, exc_info=True)
@@ -298,7 +347,8 @@ class ClusterLabelWorker:
             8, int(getattr(self._agent_settings, "topic_label_max_tokens", 32))
         )
         messages = [
-            {"role": "system", "content": _SYSTEM_PROMPT},
+            {"role": "system", "content": timephrase.today_anchor(self._clock())
+             + "\n" + _SYSTEM_PROMPT},
             {"role": "user", "content": _USER_TEMPLATE.format(snippets=snippets)},
         ]
         t0 = time.monotonic()

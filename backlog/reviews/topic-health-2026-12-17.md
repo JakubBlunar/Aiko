@@ -46,3 +46,11 @@ on nine fictional observations. Four of five neighbors favored music for
 a cello update. The report flagged a deliberate placement in gardening
 and left the music placement alone. Excluding the update, music scored
 0.941 and gardening 0.619. No database changes from scoring. 33 tests passed.
+
+
+## 6. Review weak titles
+
+50 checks passed. In a seeded local label-worker replay a stray mug note
+among cello memories had supplied the title. The worker replaced the
+automatic title with "cello practice session" and left the identical pinned
+title untouched without requesting a label.

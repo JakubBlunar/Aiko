@@ -26,3 +26,17 @@ def test_same_message_is_one_vote_and_a_singleton_has_no_centroid():
         result = placements(db, 1)[0]
         assert result["centroid"] is None and not result["disagreement"]
         assert len(result["nearest"]) == 1
+
+
+def test_automatic_label_review_is_bounded_and_manual_names_win(tmp_path):
+    from scripts.topic_label_review_replay import replay as label_replay
+    from tests.test_topic_label_worker import _FakeOllama
+
+    model = _FakeOllama("Cello practice")
+    assert label_replay(tmp_path / "manual.db", model, "fake", True) == "Washing mugs"
+    assert model.calls == 0
+    assert label_replay(tmp_path / "auto.db", model, "fake", False) == "Cello practice"
+    assert model.calls == 1
+    model.label = "Mug collection"
+    assert label_replay(tmp_path / "weak.db", model, "fake", False) == "Washing mugs"
+    assert model.calls == 2
