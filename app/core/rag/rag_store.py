@@ -214,6 +214,8 @@ class RagHit:
     # candidate pools can apply different relevance floors to the same search.
     search_similarity: float | None = None
     detail_open: str = ""
+    # Turn-local marker on a fresh hit only. Revalidate ownership before quoting.
+    connection_owner: str = ""
 
     @property
     def text(self) -> str:

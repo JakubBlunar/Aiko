@@ -50,3 +50,23 @@ produced a spurious second tool call in prose. The final replies used
 a smaller comparison after inspection and showed neither failure. One
 called individual studio fixtures new even though the change evidence is
 area-level. The model still has latitude in how it describes the room.
+
+## 6. Personal significance
+
+In `connect` nine fictional turns at seeds 71 and 127 used an empty vector
+index to isolate the bounded memory path. It supplied the original speaker
+and words on a visited room, a gift, an editor capability, a stated aim
+and two promise cases. No extra connection on an unseen room, another
+recipient or a pivot. No new memory was written. Earlier runs reversed
+the speaker and assumed a giver remembered a wish. With the revised
+attribution, both gift replies appreciated the color. Both left the maker
+open on ambiguous news and acknowledged explicit completion. Aiko related
+the sill to growing herbs, and sometimes just welcomed the field recording
+shortcut without mentioning the earlier intention.
+
+This supplies an opportunity, not a guarantee of speech accuracy. A reply
+invented a planter and one extended an interest into an enduring taste.
+A changed topic can still get a comment from the latest message itself.
+The test isolates selection, so it doesn't measure competition in a dense
+index. Focused checks covered 200 tests and 45 subtests, including receipt
+edits, owner boundaries and preservation of the prefetched hit.

@@ -1724,6 +1724,14 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                                             and str(hit.record.id) == memory_id), None)
                     # Do not surface competing retellings or a corrected result beside this read.
                     hits = [hit for hit in hits if hit.source == "document"]
+            if not (episode_included or archive_ids or degrade_level or shared_embed_failed):
+                from app.core.memory.personal_connection import connect
+
+                try:
+                    if int(getattr(ms, "context_budget_memory_pool_k", 18)) > 0:
+                        hits = connect(self, rag, user_text, session_key, hits)
+                except Exception:
+                    log.debug("personal connection unavailable", exc_info=True)
             for i, hit in enumerate(hits):
                 if getattr(getattr(hit, "record", None), "kind", "") in {"shared_term", "strategy"}:
                     continue

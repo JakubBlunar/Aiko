@@ -442,6 +442,13 @@ def format_block(
                     getattr(hit.record, "created_at", None), now,
                 )
             scoped = recall_scope(hit)
+            if getattr(hit, "connection_owner", ""):
+                from app.core.memory.personal_connection import render
+
+                if memory_store and (line := render(hit, memory_store, chat_db,
+                                                    user_display_name, now)):
+                    report_lines.append((index, line))
+                continue
             if memory_store is not None and getattr(hit, "has_report_receipt", False):
                 try:
                     memory = memory_store.get(int(hit.record.id))

@@ -40,7 +40,7 @@ def apartment(root, label, *, retrofit=True):
         yield db, world
 
 
-def reply(root, client, args, db, world, question, *, mode="replace", registry=None):
+def reply(root, client, args, db, world, question, *, mode="replace", registry=None, recall=None):
     def context():
         location = world.get_location_by_id(world.get_state().location_id)
         return GroundingContext(user_display_name="Mira", world_location=location.name)
@@ -54,6 +54,9 @@ def reply(root, client, args, db, world, question, *, mode="replace", registry=N
         world=lambda: world.render_block(user_display_name="Mira", user_text=question),
         grounding_line=lambda: InnerLifePart4Mixin._render_grounding_line(host))
     prompt.set_grounding_line_mode(mode)
+    if recall:
+        recall._prompt_assembler = prompt
+        prompt.set_relevant_context_provider(recall.build_relevant_context)
     calls = []
     runner = TurnRunner(client, db, prompt, model=args.model, context_window=8192,
                         max_tokens=300, temperature=.35, filler_enabled=False,
@@ -156,11 +159,90 @@ def explore(root, client, args, embedder):
                 assert world.get_state().location_id == start
 
 
+def statement_fixture(db, store, embedder, kind, words, role, key="fiction:earlier"):
+    from app.core.memory.memory_admission import admit_source_note
+    from app.core.memory.promise_evidence import source_revision
+
+    mid = db.add_message(key, role, words)
+    row = db.get_message_row(mid)
+    if kind == "promise":
+        revision = source_revision(dict(role=role, content=words, created_at=row.created_at))
+        meta = dict(promise_who=role, promise_status="open", source_quote=words,
+                    source_scope="validated_message_quote", commitment_source=dict(
+                        version=1, message_id=mid, revision=revision))
+    else:
+        candidate, admission = admit_source_note(
+            dict(content=words, kind=kind, evidence=[dict(message_id=mid, quote=words)]),
+            [row], session_key=key, writer="extractor", user_name="Mira",
+        )
+        assert admission.accepted, admission.metadata
+        meta = admission.metadata
+        words = candidate["content"]
+    return store.add(words, kind, embedder.embed(words), source_session=key,
+                     source_message_id=mid, metadata=meta, tier="long_term")
+
+
+def connect(root, client, args, embedder):
+    from datetime import timedelta
+    from app.core.infra import timephrase
+    from app.core.infra.memory_settings import MemorySettings
+    from app.core.memory.memory_store import MemoryStore
+    from app.core.rag.rag_retriever import RagRetriever
+    from app.core.rag.rag_store import RagStore
+    from scripts.episode_chat_replay import ReplayContext
+
+    for case, kind, words, question, expected in (
+        ("wish", "self", "I want a wide windowsill over the sink for herbs.",
+         "I rebuilt your apartment. How does it feel?", True),
+        ("unseen", "self", "I want a wide windowsill over the sink for herbs.",
+         "I rebuilt your apartment. How does it feel?", False),
+        ("gift", "self", "I love cobalt pencil rolls.",
+         "I made you a cobalt pencil roll!", True),
+        ("ability", "self", "I want to layer drum tracks.",
+         "You can now layer drum tracks in the editor!", True),
+        ("reason", "fact", "I wanted to make field recording easier for you.",
+         "I added a shortcut for field recording.", True),
+        ("promise", "promise", "I'll build a folding book stand for you.",
+         "The folding book stand is ready!", True),
+        ("kept", "promise", "I'll build a folding book stand for you.",
+         "I finished building the folding book stand I promised you!", True),
+        ("other", "self", "I love cobalt pencil rolls.",
+         "I made a cobalt pencil roll for a friend.", False),
+        ("pivot", "self", "I love cobalt pencil rolls.",
+         "I got a cobalt pencil roll. Anyway, how are you?", False),
+    ):
+        with (apartment(root, case) as (db, world), closing(MemoryStore(root / (case + ".db")))
+              as store):
+            memory = statement_fixture(db, store, embedder, kind, words,
+                                       "assistant" if kind == "self" else "user")
+            assert memory
+            later = timephrase.utcnow() + timedelta(days=5)
+            if case == "wish":
+                spot = world.get_location("kitchenette").id
+                world.set_state(location_id=spot)
+                assert world.notice_room_on_arrival(spot)
+            # Empty vector index isolates the fallback from ordinary nearest neighbors.
+            with (timephrase.scoped_now(lambda later=later: later),
+                  closing(RagStore(root / (case + "-index"), embedding_model="qwen3-embedding:0.6b",
+                                   vector_dim=len(memory.embedding))) as index,
+                  closing(RagRetriever(index, embedder, memory_store=store, chat_db=db,
+                                       include_messages=False)) as rag):
+                host = ReplayContext(db, store, rag, embedder, SimpleNamespace(
+                    memory=MemorySettings()))
+                host._user_id, host.user_display_name, host._world_store = "fiction", "Mira", world
+                system, _ = reply(root, client, args, db, world, question, recall=host)
+                assert ("Possible personal connection" in system) == expected, case
+                if expected:
+                    assert words in system
+                assert len(store.list_recent()) == 1
+
+
 def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
         groups = {
+            "connect": connect,
             "explore": explore,
             "overview": overview,
             "discovery": discovery,

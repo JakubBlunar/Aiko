@@ -437,6 +437,14 @@ Aiko can continue the subject, ask, inspect from where she is, or visit
 a room. The read-only snapshot separates home changes from the current
 inventory. It cannot establish an earlier appearance or a visit.
 
+News about a change, gift or new ability can bring one earlier wish,
+preference, intention or open promise into ordinary memory selection.
+Two specific words must overlap in one topic or one recorded discovery.
+The candidate uses a short original statement from another session,
+checked against the speaker and source revision. It competes within the
+existing budget. Aiko decides whether the resemblance matters or is worth
+mentioning. No association, motive or promise outcome is saved by this step.
+
 The built-in kitchen keeps the original `kitchenette` ID and slug so
 existing locations, drink supplies, harvests and room links survive.
 Startup adds a sink and fitted cupboard in place. Custom room labels,

@@ -116,6 +116,7 @@ def _identifier_scope(question, messages):
 def _scope(question, concepts, messages, recalled):
     if messages and messages[0].get("role") == "system":
         system = messages[0].get("content") or ""
+        connection = "- Possible personal connection." in system
         if "No remodel recorded here." in system:
             return ("Just say you can't compare layouts or recall a tour. One sentence. "
                     "Avoid asserting that anything changed or stayed the same.")
@@ -125,7 +126,20 @@ def _scope(question, concepts, messages, recalled):
         if "Recorded home changes." in system:
             return ("Distinguish your own recorded discoveries from areas still unexplored. "
                     "Use one or two real examples, without adding visits or sensory details. "
-                    "If none explored, say so plainly. You can have your own reaction.")
+                    "If none explored, say so plainly. You can have your own reaction."
+                    + (" Keep it brief. If an earlier wish resonates, you're free to say "
+                       "how you feel about one known feature. Leave their reasons open. "
+                       "You have no visual feed. Skip light, appearance and atmosphere."
+                       if connection else ""))
+        if connection and "?" not in question:
+            if "Earlier commitment only." in system:
+                return ("React briefly to the news itself. The earlier intention may matter "
+                        "to you, but leave who did it and whether that promise was kept open "
+                        "unless explicitly confirmed in the new message.")
+            return ("Give a short personal reaction to this news. You can let the earlier "
+                    "words inform what you like about it or leave them private. Keep each "
+                    "thought with its speaker. No visual observations, assumptions about what they "
+                    "remembered, claims of fulfilment or questions they already answered.")
     if (re.search(r"\bwhen (?:did you |you )(?:first )?(?:notice|discover|see|visit)\w*\b",
                   question, re.I) and "?" in question and messages
             and messages[0].get("role") == "system"
