@@ -697,6 +697,13 @@ Aiko can ask about the missing one. A matching explanation with a final
 or additional evidence needs interpretation, ordinary chat takes over.
 See the [meaning comparison](../app/core/conversation/meaning_disagreement.py).
 
+On the next ordinary reply, [exchange context](../app/core/conversation/exchange_context.py)
+can separate a lighter mood from an explicit repair after an apology,
+the target of a complaint from its intensity, and enjoyment of a debate
+from agreement. It uses the two adjacent messages, skips intervening
+tool calls and adds guidance to the generation copy only. It never writes
+relationship state or changes the evidence required for a lasting repair.
+
 Either account can put a date before or after the event. An explicit
 reference to the same object with the same actor and action can support a
 conditional conflict. Repeating an object alone does not establish that

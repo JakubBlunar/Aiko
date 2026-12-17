@@ -65,3 +65,26 @@ comma-separated CN IDs for a subset.
 
 The practical selection passed 150 tests. These are narrow extensions
 of existing comparisons and single-turn guidance, with no background calls.
+
+
+## 9–11. What actually changed between us
+
+Same runner, groups CN67,CN68,CN71. Nine cases per seed, checked the
+final replies. The first complaint guide itself sounded like a question
+and got "Which one do you mean?" on both sides. The revised wording
+keeps the target clear.
+
+9. **CN67.** Both seeds now leave repair unknown after a joke instead of
+   claiming resolution. Both accept "we're okay". Acceptance with lingering
+   hurt still goes through the existing opinion reader and stays unsettled.
+10. **CN68.** Both separated an interruption by someone else, feedback
+    to Aiko and an ambiguous annoyance. One direct complaint ran through
+    the existing stream path twice. Both direct replies made a small
+    commitment, one about brevity rather than listening.
+11. **CN71.** Both kept their differing view of the ending while welcoming
+    the debate, recognized explicit convergence and let a request to stop
+    stand. One left the door open to revisit later.
+
+258 tests and nine subtests passed. These checks cover what Aiko says in
+the moment. They do not measure mood recovery, durable repair evidence,
+concepts or recall after restart.

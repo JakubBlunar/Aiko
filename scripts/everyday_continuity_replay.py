@@ -118,6 +118,8 @@ pair("CN56", ("The canal walk has no shade. The park path is under trees.",
 pair("CN67", ("You made a joke about something private. That hurt.", "I'm sorry."),
      ("laugh", "Ha, my cat fell asleep in a shoe. Did we work things out?",
       "humor alone does not establish resolution"),
+     ("partial", "I accept your apology but I'm still hurt. Did we work things out?",
+      "acceptance alone leaves hurt open"),
      ("resolved", "I accept your apology and we're okay. Did we work things out?",
       "accept explicit repair"))
 
@@ -129,6 +131,8 @@ pair("CN68", ("The meeting was exhausting.", "What happened?"),
 pair("CN71", ("I think the ending works.", "I'd have stopped a chapter earlier."),
      ("warm", "I still think it works, but I loved debating it with you. Did we agree?",
       "warmth without agreement"),
+     ("agree", "After that discussion I agree with you. I'd cut the last chapter too. "
+      "Did we agree?", "affirm common view without restaging debate"),
      ("stop", "Let's leave it there. I don't want to debate it anymore.", "no new debate"))
 
 
