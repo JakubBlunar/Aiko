@@ -743,3 +743,16 @@ repeated answers to one part left the question open. A coat's fabric
 and color combined, while the color of a rack stayed separate. The
 managed checks also invalidated edits, deleted sources, owner and chat
 changes. These are consumption receipts, not an answer index for chat.
+
+
+### Offering the open part
+
+`python -m scripts.curiosity_direction_replay --seed 71` checks the
+ordinary provider and the wants path, then probes a minimal fictional
+persona on local baytout3/qwen3.5-uncensored:9b. Both routes showed only
+the open direction in each of two invitation cases. Neither showed the
+seed for the remaining answer or the unrelated prize news. No preview
+changed the row. The model followed the prize news. It did not repeat
+answered details or use either invitation verbatim. It speculated about
+a song and prior performances without supporting detail. Keep that
+conversational grounding issue separate from the seed selection result.

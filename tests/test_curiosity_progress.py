@@ -68,3 +68,29 @@ def test_stale_evidence_no_longer_counts(tmp_path, change):
         else:
             session = "else:chat" if change == "owner" else "fiction:else"
         assert not current(row, db, session)
+
+
+@pytest.mark.parametrize("expired", [True, False])
+@pytest.mark.parametrize(("first", "remaining"), [(TIME, "Where"), (PLACE, "When")])
+def test_both_offers_show_only_the_open_direction(tmp_path, first, remaining, expired):
+    from scripts.curiosity_direction_replay import INVITE, preview
+    from scripts.curiosity_progress_replay import QUESTION
+
+    block, want = preview(tmp_path / "offers.db", first, INVITE, expired=expired)
+    assert want.startswith(remaining) and QUESTION not in want
+    assert (not block if expired else want in block and QUESTION not in block)
+
+
+def test_removing_the_old_message_restores_the_original_direction(tmp_path):
+    from scripts.curiosity_direction_replay import INVITE, preview
+    from scripts.curiosity_progress_replay import QUESTION
+
+    block, want = preview(tmp_path / "edit.db", TIME, INVITE, edit=True)
+    assert QUESTION in want and QUESTION in block
+
+
+@pytest.mark.parametrize("text", [TIME, PLACE, "Anyway, I just won the recital!"])
+def test_answer_turn_or_pivot_never_spends_an_offer(tmp_path, text):
+    from scripts.curiosity_direction_replay import preview
+
+    assert preview(tmp_path / "hold.db", TIME, text) == ["", ""]

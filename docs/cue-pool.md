@@ -388,6 +388,10 @@ Another speaker or chat cannot supply the other half. A more recent
 statement can replace the source, and explicitly reopening a named
 detail clears it. These receipts track coverage only and make no
 new memory or cue. Separately keyed seeds can settle independently.
+While a part is supported, the quiet curiosity block and any related
+want can offer just the remaining direction. They omit the earlier
+motivation if it could reintroduce the full question. An answer to
+either part holds the offer for the turn. This does not schedule an ask.
 When the speaker explicitly asks for a connection, the reply reader can
 compare an open “why” question that survived surfacing with an observed
 change in their account. The initial state and result can occupy adjacent

@@ -10,8 +10,9 @@ def forward_text(row):
     return row.text + ("\n" + context if context and context not in row.text else "")
 
 
-def seed_direction(row):
+def seed_direction(row, session=None):
     from app.core.proactive.cue_quality import draft_contrast_text
+    from app.core.proactive.curiosity_progress import remaining
 
     text = row.payload.get("prompt_text") or row.text or row.subject
     why = row.payload.get("why")
@@ -22,6 +23,8 @@ def seed_direction(row):
         return (contrast + suffix + "\nThis setting and its details belong to your fiction. "
                 "When the subject fits, one line can stand on its own. If someone has a "
                 "different story to tell, let their own details lead."), "share"
+    if direction := remaining(row, session):
+        return direction, "ask"
     connection = f"\nConnection: {why}" if isinstance(why, str) and why else ""
     return str(text) + connection + suffix, "ask"
 
@@ -45,7 +48,7 @@ def expired_seed_questions(chat_db, store):
             yield row
 
 
-def refresh_forward_wants(state, store):
+def refresh_forward_wants(state, store, session=None):
     """Project availability, including old fc: references, without changing the pool.
 
     Forwarded questions share the cue's lifetime. Seed wants may outlive pool
@@ -71,7 +74,7 @@ def refresh_forward_wants(state, store):
                 continue
             if (seed is not None and seed.state not in {"used", "superseded"}
                     and seed_usable(seed.payload)):
-                text, kind = seed_direction(seed)
+                text, kind = seed_direction(seed, session)
                 wants.append(replace(want, text=text, kind=kind))
             continue
         if want.source != "forward_curiosity":
@@ -109,7 +112,7 @@ def claim_forward_wants(session, wants, *, block):
                 "curiosity_seed", cue_id=seed.id, claim_block=block,
             ) is None:
                 continue
-            text, kind = seed_direction(seed)
+            text, kind = seed_direction(seed, session)
             result.append(replace(want, text=text, kind=kind))
             continue
         if want.source != "forward_curiosity" or not want.source_ref.startswith("cue:"):

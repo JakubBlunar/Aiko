@@ -1447,6 +1447,11 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             why = row.payload.get("why")
             value = row.payload.get("quality", {}).get("useful_because")
             contrast = draft_contrast_text(row.payload)
+            from app.core.proactive.curiosity_progress import remaining
+
+            if not contrast and (direction := remaining(row, self)):
+                # The original motivation can repeat both questions.
+                question, why, value = direction, None, None
             if contrast:
                 line += f"\n  {contrast}"
             else:
@@ -1542,7 +1547,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                     )
                     from app.core.conversation.cue_wants import refresh_forward_wants
 
-                    state = refresh_forward_wants(state, getattr(self, "_cue_store", None))
+                    state = refresh_forward_wants(state, getattr(self, "_cue_store", None), self)
                     from app.core.goals.goal_conversation import relevant_goal_wants
 
                     state = relevant_goal_wants(self, self._current_goal_wants(state), user_text)
@@ -1839,7 +1844,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             )
             from app.core.conversation.cue_wants import refresh_forward_wants
 
-            matured = refresh_forward_wants(matured, getattr(self, "_cue_store", None))
+            matured = refresh_forward_wants(matured, getattr(self, "_cue_store", None), self)
             matured = self._current_goal_wants(matured)
             try:
                 chat_db.kv_set(_wl.KV_WANTS_LEDGER, _wl.serialize(matured))

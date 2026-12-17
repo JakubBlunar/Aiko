@@ -305,4 +305,8 @@ def hold_seed_for_turn(row, text):
     if "?" not in question:
         return False
     verdict = detect(reply_tokens=tokens(text), item_text=row.subject, min_overlap=1)
+    if parts := question_parts(question):
+        # Give even a partial answer the floor. Settlement still waits
+        # until this turn is saved and all requested details are present.
+        return bool(answered_parts(row.subject, parts, text, verdict))
     return volunteered_answer(row.subject, question, text, verdict)

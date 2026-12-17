@@ -78,3 +78,14 @@ def record(row, store, db, session, mid, text, verdict):
         if not store.patch_payload(row.id, {"answer_parts": known}):
             return False
     return bool(answered) and known.keys() == parts.keys()
+
+
+def remaining(row, session):
+    """Project a single open direction only while its other half is still supported."""
+    if not row.payload.get("answer_parts") or session is None:
+        return ""
+    known = current(row, getattr(session, "_chat_db", None), getattr(session, "session_key", None))
+    if len(known) != 1:
+        return ""
+    return next((part for kind, part in question_parts(original(row)).items()
+                 if kind not in known), "")
