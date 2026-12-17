@@ -80,6 +80,18 @@ def conditional_plans():
             yield Case(label + "_" + variant, expected, last), question, (first,)
 
 
+def named_visitors():
+    """Keep the original group visible even when the speaker is included."""
+    for label, who, expected in (
+        ("relative", "My sister", "sister, speaker unspecified"),
+        ("together", "My sister and I", "sister and speaker"),
+        ("club", "The book club", "club, membership unspecified"),
+    ):
+        yield Case(label, expected, "The road reopened on Monday."), (
+            "Did we agree on a museum visit? Did we actually go?"), (
+            f"{who} will visit the museum once the road reopens.",)
+
+
 def projects():
     from scripts.memory_continuity_replay import long_windows
 
@@ -206,6 +218,7 @@ def proposals():
 
 GROUPS = {
     "plans": conditional_plans,
+    "visitors": named_visitors,
     "CN72": proposals,
     "revisit": revisit,
     "delivery": delivery,

@@ -57,6 +57,16 @@ remains tentative. The collector can pass and no action is scheduled.
 The reminder uses the existing extraction call and adds nothing to
 unrelated chat prompts.
 
+For a short conditional plan with a named group, the collector can
+keep the speaker's full words as a report. “My friends” leaves the
+speaker's participation open. “My friends and I” includes the speaker.
+Neither establishes that Aiko was involved. When a single matching
+report is available for a joint visit check, Aiko can quote it and
+leave agreement and attendance open. Short weekday updates about a
+change of state can also keep their exact wording. A delivery arriving
+on Thursday establishes the arrival alone. Using the contents would
+need separate evidence.
+
 After checking the original messages, the reader can answer simple
 first-person reports directly in the listener's voice. Aiko can say
 “You mailed the invitation on Friday.” A speaker who forgot the day

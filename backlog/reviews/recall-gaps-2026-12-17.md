@@ -73,3 +73,37 @@ with both notes and full history. These are repeated fixtures. An
 unrelated visitor control at 71 exposed an actor error in storage.
 That test and the empty archive need separate checks. No change to
 reminders, commitments or Aiko's choice to take an action.
+
+## CN87 · Who made the plan and what changed later
+
+Repeat the separate-chat run with `AIKO_REPLAY_GROUP=visitors,plans`.
+The additional cases change the subject of the same conditional plan
+between a relative, the relative and the speaker, and a club. At 71 the
+original collector added the speaker to the neighbors' market visit
+and the club's museum plan. The original reply sometimes asserted
+that the visit never happened.
+
+The collector now retains the original named group in short, fully
+cited conditional reports. A narrow joint visit check can quote a
+matching report and leave agreement and attendance open. Multiple
+accounts and changed sources still require evidence review.
+
+The first fix got the answer right but missed a false memory at 127.
+“The road reopened on Monday” became confirmation that a relative
+visited the museum. The existing weekday reader now also keeps simple
+dated changes of state in the speaker's words. This requires a whole
+message and a reported past event. Tests include a delivery, weather
+and opening times. Qualified and compound statements stay outside
+this shortcut.
+
+At both seeds all 11 histories retained the original participants
+and separate update in storage. All 44 notes-only and full-history
+answers kept the distinction through the factual reader. Only the
+explicit visit reports established attendance. The 22 empty-archive
+answers left both parts open. These are matched comparisons on the
+same scenarios. More involved updates still need ordinary observation.
+
+The combined focused run passed 359 tests. The final affected run
+passed 401 tests and 345 subtests including the extractor, admission,
+recall and turn runner paths. The sets overlap. There was one existing
+Starlette test client deprecation warning.

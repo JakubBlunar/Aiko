@@ -134,6 +134,55 @@ def test_preserve_collective_speaker_and_modality(lead, scope):
     assert ("possibility" in note["content"]) == (scope == "past_event")
 
 
+@pytest.mark.parametrize("who", ["My friends", "The local team", "My friends and I"])
+def test_named_group_is_reported_without_rewriting_the_membership(who):
+    line = who + " will take the train once the line reopens."
+    note, outcome = verdict(line, "Mira and Aiko will take the train once the line reopens.")
+    assert outcome.accepted, outcome.metadata
+    assert note["content"] == f'Mira said, “{line}”'
+    assert note["temporal_type"] == "past_event"
+    assert note["evidence"] == [dict(message_id=1, quote=line)]
+    assert outcome.metadata["claim_fidelity"]["event_time"] is None
+
+
+def test_named_group_requires_an_entire_condition_and_no_relative_time():
+    from app.core.memory.reported_timing import anchored_note, named_conditional
+
+    assert not named_conditional("My friends might take the train.")
+    assert not named_conditional("My friends will take the train if it opens tomorrow.")
+    assert not named_conditional("Will my friends take the train if it opens?")
+    assert not named_conditional("We'll take the train if it opens.")
+    line = "My friends will take the train if the line reopens."
+    row = SimpleNamespace(id=1, session_id="s", role="user", content=line)
+    partial = dict(kind="event", content="Mira might take the train.",
+                   evidence=[dict(message_id=1, quote="take the train")])
+    assert anchored_note(partial, [row], "s", "Mira") is partial
+
+
+@pytest.mark.parametrize("line", [
+    "The parcel arrived on Thursday.", "Our local pool reopened on Tuesday.",
+    "The fog cleared on Sunday.",
+])
+def test_a_dated_change_does_not_confirm_a_separate_event(line):
+    note, outcome = verdict(line, "Mira confirmed her friends finished their project on Friday.")
+    assert outcome.accepted, outcome.metadata
+    assert note["content"] == f'Mira said, “{line}”'
+    assert note["event_time_evidence"] == dict(message_id=1, quote=line.split()[-1][:-1])
+
+
+@pytest.mark.parametrize("line", [
+    "The shop might be closed on Sunday.", "The shop never opened on Sunday.",
+    "The shop closed on Sunday, so we stayed home.", "The shop closed on Sunday?",
+])
+def test_dated_change_requires_a_single_confirmed_update(line):
+    from app.core.memory.reported_timing import dated_action
+
+    row = SimpleNamespace(id=1, session_id="s", role="user", content=line)
+    note = dict(kind="event", temporal_type="past_event", content="Mira mentioned a shop.",
+                evidence=[dict(message_id=1, quote=line)])
+    assert dated_action(note, [row], "s", "Mira") is note
+
+
 def test_a_condition_about_completion_is_not_an_assertion_of_completion():
     source = "We'll start if the renovations are finished."
     note, outcome = verdict(source, "Mira will start after renovations.")

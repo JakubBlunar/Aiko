@@ -26,7 +26,7 @@ from app.core.memory.activity_reports import (
 )
 from app.core.memory.participant_observation import attachment_action, attachment_words
 from app.core.memory.reported_action import who_acted
-from app.core.memory.reported_timing import shared_plan_kind
+from app.core.memory.reported_timing import named_conditional, shared_plan_kind
 from app.core.memory.personal_response import response_to_moment
 
 # Restrict extractive replies to short factual checks. Other questions, including
@@ -509,9 +509,14 @@ def _joint_report(subject, accounts):
     topic = _roots(subject)
     if not topic or len(accounts) > 2:
         return ""
-    plan = shared_plan_kind(accounts[0])
-    if not plan or not topic <= _roots(re.split(
+    if not topic <= _roots(re.split(
             r" (?:if|once|unless|provided that|as soon as) ", accounts[0], flags=re.I)[0]):
+        return ""
+    if len(accounts) == 1 and named_conditional(accounts[0]):
+        return (f'You said, “{accounts[0]}” '
+                "I don't recall whether we settled on it or went.")
+    plan = shared_plan_kind(accounts[0])
+    if not plan:
         return ""
     first = f'You {plan}. “{accounts[0]}”'
     if len(accounts) == 1:

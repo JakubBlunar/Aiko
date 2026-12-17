@@ -16,10 +16,20 @@ _QUALIFIED = re.compile(
     r"imagining|delaying|avoiding|cancelling|canceling|postponing|instead|until)\b", re.I)
 
 
+_CONDITIONAL_ACTION = (
+    r"[\w ’'-]{2,100} (?:if|once|unless|provided that|as soon as) [\w ’'-]{2,90}"
+    r"(?:, maybe)?[.!]?")
 _SHARED = re.compile(
     r"(?P<opening>(?:maybe )?we(?:['’]ll| will| could| might| may| should)) "
-    r"[\w ’'-]{2,100} (?:if|once|unless|provided that|as soon as) [\w ’'-]{2,90}"
-    r"(?:, maybe)?[.!]?", re.I)
+    + _CONDITIONAL_ACTION, re.I)
+_NAMED = re.compile(
+    r"(?:my|our|the) [\w’'-]+(?: [\w’'-]+){0,4} (?:will|could|might|may) "
+    + _CONDITIONAL_ACTION, re.I)
+
+
+def named_conditional(source):
+    """Keep the original group intact. A possessive does not identify participants."""
+    return bool(_NAMED.fullmatch(source) and not timephrase.has_relative_deictic(source))
 
 
 def shared_plan_kind(source):
@@ -109,11 +119,19 @@ def _anticipated_part(source, quote, row, user_name, salience):
                 event_time_evidence={"message_id": row.id, "quote": match["day"]})
 
 
+_WEEKDAY = r" on (?P<day>(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)[.!]?"
 _DONE_DAY = re.compile(
     r"(?:I|We) (?:actually )?(?:collected|packed|returned|moved|repaired|delivered|finished|"
     r"painted|mailed|posted|visited|cleaned|washed|took|bought|made|saw|won) "
-    r"(?:the|my|our|a|an) [\w ’'-]{2,64} on "
-    r"(?P<day>(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)[.!]?", re.I)
+    r"(?:the|my|our|a|an) [\w ’'-]{2,64}" + _WEEKDAY, re.I)
+# Keep a change of state separate from whatever it might have made possible.
+_CHANGE_DAY = re.compile(
+    r"(?:the|my|our) (?:[\w’-]+ ){1,4}"
+    r"(?:opened|reopened|closed|started|ended|stopped|cleared|resumed|arrived|expired)"
+    + _WEEKDAY, re.I)
+_QUALIFIED_CHANGE = re.compile(
+    r"\b(?:be|been|being|get|got|were|will|would|could|may|might|should|must|is|are|seems|"
+    r"maybe|whether|never|possibly|probably|usually|always|often|reportedly)\b|n['’]t\b", re.I)
 
 
 def collective_reminder(rows):
@@ -151,7 +169,14 @@ def dated_action(candidate, rows, session, name):
             or type(refs[0].get("message_id")) is not int):
         return candidate
     words = refs[0].get("quote")
-    if (not isinstance(words, str) or not (done := _DONE_DAY.fullmatch(words))
+    if not isinstance(words, str):
+        return candidate
+    done = _DONE_DAY.fullmatch(words)
+    if (not done and candidate.get("temporal_type") == "past_event"
+            and not candidate.get("contextual_relation") and not candidate.get("follow_through")
+            and not _QUALIFIED_CHANGE.search(words)):
+        done = _CHANGE_DAY.fullmatch(words)
+    if (not done
             or re.search(r"\b(?:and|or|if|unless|until|after|before|for|that|to|was|when|"
                          r"not|planned|wanted|hoped|scheduled|postponed|rescheduled)\b",
                          words, re.I)
@@ -213,6 +238,11 @@ def anchored_note(candidate, rows, session_key, user_name):
         shared = _shared_note(source, user_name, evidence, candidate.get("salience", .5))
         if shared:
             return shared
+        if named_conditional(source):
+            # Remember the report without creating an intention for the speaker.
+            return dict(content=f'{user_name} said, “{source}”', kind="event",
+                        temporal_type="past_event", basis="reported", evidence=evidence,
+                        salience=candidate.get("salience", .5))
     # A paraphrase in the present progressive can still describe a future
     # action. Resolve the time from the complete source, never the paraphrase.
     if candidate.get("kind") == "preference":

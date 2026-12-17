@@ -386,6 +386,20 @@ def test_plan_trigger_does_not_confirm_a_shared_outcome(db):
                       question=q).answer.endswith("skipped the gallery visit.”")
 
 
+@pytest.mark.parametrize("who", ["The drama club", "My sister", "My sister and I"])
+def test_a_named_group_does_not_decide_what_we_did(db, who):
+    q = "Did we plan a gallery visit? Did we actually go?"
+    line = f"{who} will visit the gallery if the weather clears."
+    source = remember(db, line)
+    reply = answer(db, source, question=q).answer
+    assert line in reply and "don't recall whether we" in reply
+    assert answer(db, source, question=q.replace("gallery", "studio")) is None
+    assert answer(db, source, remember(db, "We visited the gallery on Thursday."),
+                  question=q) is None
+    assert db.update_message_content(source[0], "I'm not sure about the gallery.")
+    assert answer(db, source, question=q) is None
+
+
 def test_prior_entry_does_not_assign_an_award_to_the_speaker(db):
     q = "Who won the city prize for the winter concert?"
     old = remember(db, "Our choir entered the winter concert.")

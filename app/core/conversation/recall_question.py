@@ -170,10 +170,11 @@ def _scope(question, concepts, messages, recalled):
                 "Acknowledge just that action briefly. Leave ownership, motive and "
                 "surrounding circumstances out.")
     if joint_outcome(question):
-        return ("Recall their words about the plan, including any uncertainty or condition. "
-                "A suggestion leaves agreement open. Even confirmation of a prerequisite "
-                "leaves the outcome open. Only a separate report of going or cancelling "
-                "can answer that part. With no memory simply say you don't remember.")
+        return ("Answer from their own account of who planned what. Keep any condition. "
+                "A suggestion leaves agreement open. Meeting a prerequisite alone leaves "
+                "the outcome open. Another group's plans tell you nothing about us. "
+                "If you lack a matching account, simply say you don't remember whether "
+                "we settled on it or went. Stop there. No guesses or denials.")
     if re.fullmatch(r"did I [\w '’-]{3,100}\? (?:when|what day) did (?:it|that) happen\??",
                     question, re.I):
         return ("Memory check. If you can't recall them reporting the completed action, "
