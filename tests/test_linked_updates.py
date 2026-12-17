@@ -172,3 +172,21 @@ def test_common_head_noun_is_not_a_contextual_preference(history):
     prior(history, "I prefer toy trains while playing.")
     saved = collect(history, "I prefer night trains while travelling.", kind="preference")
     assert not saved.metadata.get("contextual_relation")
+
+
+@pytest.mark.parametrize(("text", "reason"), [
+    ("I finished the wooden stand.", "follow_through_written"),
+    ("I finished the wooden door.", "no_unique_match"),
+    ("I finished the silver spoon.", "no_targets"),
+])
+def test_link_counts_are_content_free_and_scoped(history, text, reason):
+    from app.core.memory.pattern_accounting import intake_snapshot
+
+    if reason != "no_targets":
+        prior(history, "I plan to finish the wooden stand.")
+    collect(history, text)
+    db, _ = history
+    counts = intake_snapshot(db, "fiction")
+    assert counts["links_batches"] == counts["links_" + reason] == 1
+    assert "wooden" not in str(counts)
+    assert not intake_snapshot(db, "elsewhere")

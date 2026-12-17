@@ -54,3 +54,12 @@ and left the music placement alone. Excluding the update, music scored
 among cello memories had supplied the title. The worker replaced the
 automatic title with "cello practice session" and left the identical pinned
 title untouched without requesting a label.
+
+
+## 7. Collector link diagnostics
+
+Managed extractor, watermark, group and report checks passed. In
+`scripts.topic_link_replay` the local collector linked a reported brass
+sign completion. A brass lamp completion beside the same intention
+produced a separate note and a no-unique-match count. Both windows had
+offered the plan. The counters matched the persisted edges.

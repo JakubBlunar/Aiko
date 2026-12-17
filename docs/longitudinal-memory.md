@@ -214,6 +214,14 @@ word-overlap check needs four distinct accounts. Another weak title
 leaves the old one in place. A completed review waits for a new
 fingerprint. A user-pinned name bypasses review.
 
+Completed extractor windows add owner-scoped `links_*` counts to pattern
+intake. These distinguish unavailable and budget-omitted targets, empty
+windows, skipped or unconfirmed proposals, ambiguous literal matches,
+admission refusals, changes during embedding and actual writes. Offers
+count windows, outcomes count candidates or edges. They are diagnostic
+totals since instrumentation began. A missing proposal alone is not a
+missed opportunity. Pending writes carry their counts until completion.
+
 ## Topic digest recall
 
 The label and digest workers sample up to eight and sixteen memories respectively.

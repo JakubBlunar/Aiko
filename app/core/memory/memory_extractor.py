@@ -692,6 +692,13 @@ class MemoryExtractor:
                 len(context_rows),
             )
         context_rows = selected_context
+        from collections import Counter
+
+        link_counts = Counter(batches=1)
+        for name, available, sent in (("plans", intentions, selected_plans),
+                                      ("references", references, selected_targets)):
+            state = "offered" if sent else "omitted" if available else "absent"
+            link_counts[name + "_" + state] += 1
         references, intentions = selected_targets, selected_plans
         has_more = packed.item_count < len(rows) or len(rows) == self._max_window
         rows = rows[:packed.item_count]
@@ -779,6 +786,8 @@ class MemoryExtractor:
         if not candidates:
             if understood:
                 if self._write_watermark(session_key, rows[-1].id):
+                    link_counts["empty"] += 1
+                    _record_links(self._db, session_key, pattern_owner, link_counts)
                     self._set_budget_backlog(session_key, has_more)
             # Distinguish "model returned an empty array" (genuinely nothing
             # durable — common on casual/short transcripts) from "model
@@ -824,6 +833,7 @@ class MemoryExtractor:
             # Rejected proposals do not spend the write allowance and hide a
             # later valid memory. The prompt/output budget still bounds reading.
             if len(admitted) >= self._max_new_per_run:
+                link_counts["budget_cut"] += 1
                 break
             rejection_reasons = []
             if cand.get("strategy") is not None or cand["kind"] == "strategy":
@@ -878,6 +888,7 @@ class MemoryExtractor:
                 immediate_changes=changes,
             )
             if not admission.accepted:
+                link_counts["note_refused"] += 1
                 reason = admission.metadata.get("claim_fidelity_refusal")
                 if reason:
                     log.info("extractor refused memory: reason=%s", reason)
@@ -890,8 +901,21 @@ class MemoryExtractor:
                 if "item_context" in cand:
                     admission.metadata["claim_fidelity"]["sources"].append(cand["item_context"])
                 cand["event_time"] = admission.metadata["claim_fidelity"]["event_time"]
+            proposed = _link_fields(cand)
             cand = suggest_link(cand, intentions, references, session=session_key,
                                 owner=pattern_owner, db=self._db, store=self._store)
+            selected = _link_fields(cand)
+            if not selected:
+                if proposed:
+                    link_counts["unconfirmed_proposal"] += 1
+                elif not references and not intentions:
+                    link_counts["no_targets"] += 1
+                elif cand.get("literal_update"):
+                    link_counts["no_unique_match"] += 1
+                else:
+                    link_counts["no_proposal"] += 1
+            link_counts["proposed"] += len(proposed)
+            link_counts["derived"] += len(selected - proposed)
             if cand.get("contextual_relation") is not None:
                 from app.core.memory.memory_relations import admit_relation
 
@@ -902,6 +926,7 @@ class MemoryExtractor:
                         subject="assistant" if cand["kind"] == "self" else "user",
                     )
                 except ValueError as exc:
+                    link_counts["relation_rejected"] += 1
                     if not cand.get("literal_update"):
                         continue
                     log.info("extractor omitted contextual link: reason=%s", exc)
@@ -923,6 +948,7 @@ class MemoryExtractor:
                         temporal_type=cand["temporal_type"],
                     )
                 except ValueError as exc:
+                    link_counts["plan_rejected"] += 1
                     log.info("extractor omitted follow-through link: reason=%s", exc)
             if cand["kind"] in {"preference", "fact"} and "admission" in admission.metadata:
                 admission.metadata["admission"]["subject_name"] = user_name
@@ -937,6 +963,7 @@ class MemoryExtractor:
         batch = {
             "through": rows[-1].id, "created_at": now.isoformat(),
             "candidates": admitted, "budget_backlog": has_more,
+            "link_counts": dict(link_counts), "link_owner": pattern_owner,
         }
         self._db.kv_set(pending_key, json.dumps(batch))
         return self._apply_batch(session_key, batch)
@@ -946,6 +973,10 @@ class MemoryExtractor:
 
         pending_key = f"memory.extractor.pending:{session_key}"
         now = _parse_iso(batch["created_at"]) or timephrase.utcnow()
+        from collections import Counter
+
+        counts = Counter(batch.get("link_counts", {}))
+        batch["link_counts"] = counts
         inserted = 0
         for cand in batch["candidates"]:
             if cand.get("applied"):
@@ -955,6 +986,7 @@ class MemoryExtractor:
             observation = metadata.get("observation")
             if (not receipt_sources_current(fidelity, self._store)
                     or not receipt_sources_current(observation, self._store)):
+                counts["stale"] += len(_link_fields(metadata))
                 cand["applied"] = True
                 continue
             relation = metadata.get("contextual_relation")
@@ -977,15 +1009,18 @@ class MemoryExtractor:
                 emb = self._embedder.embed(content_text)
             except Exception as exc:
                 log.debug("embed failed for memory candidate: %s", exc)
+                self._db.kv_set(pending_key, json.dumps(batch))
                 return inserted
             if (not receipt_sources_current(fidelity, self._store)
                     or not receipt_sources_current(observation, self._store)):
+                counts["stale"] += len(_link_fields(metadata))
                 cand["applied"] = True
                 continue
             if relation is not None:
                 from app.core.memory.memory_relations import relation_current
 
                 if not relation_current(relation, self._store):
+                    counts["stale"] += 1
                     if not cand.get("literal_update"):
                         cand["applied"] = True
                         continue
@@ -995,6 +1030,7 @@ class MemoryExtractor:
                 from app.core.memory.plan_reports import report_current
 
                 if not report_current(report, self._store):
+                    counts["stale"] += 1
                     cand["metadata"].pop("follow_through")
                     report = None
                     log.info("extractor omitted follow-through link: reason=source_changed")
@@ -1033,6 +1069,8 @@ class MemoryExtractor:
                 event_time=event_time_iso,
                 relevance_until=relevance_until,
             )
+            for field in _link_fields(metadata):
+                counts[field + ("_written" if memory is not None else "_not_written")] += 1
             if memory is not None:
                 if links := cand.get("explicit_revision"):
                     from app.core.memory.explicit_revision import retire_prior
@@ -1048,6 +1086,7 @@ class MemoryExtractor:
         if self._write_watermark(session_key, batch["through"]):
             self._set_budget_backlog(session_key, bool(batch.get("budget_backlog")))
             self._db.kv_set(pending_key, "")
+            _record_links(self._db, session_key, batch.get("link_owner"), counts)
         log.info("extractor: %d new memories inserted", inserted)
         return inserted
 
@@ -1278,3 +1317,19 @@ class MemoryExtractor:
                 cb(memory)
             except Exception:
                 log.debug("memory listener raised", exc_info=True)
+
+
+def _link_fields(item):
+    return {k for k in ("follow_through", "contextual_relation") if item.get(k) is not None}
+
+
+def _record_links(db, session, owner, counts):
+    """Only completed collector batches. A pending retry carries its own counters."""
+    from app.core.memory.pattern_accounting import count_intake
+
+    if not owner or not session.startswith(str(owner) + ":"):
+        return
+    try:
+        count_intake(db, owner, **{"links_" + k: v for k, v in counts.items() if v})
+    except Exception:
+        log.debug("link accounting unavailable", exc_info=True)
