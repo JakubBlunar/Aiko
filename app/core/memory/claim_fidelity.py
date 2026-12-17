@@ -374,6 +374,11 @@ def only_restates_action(belief: str, question: str, reply: str) -> bool:
     rest = asked[len(words):]
     if not rest or rest[0] not in {"because", "to", "so", "for", "since"}:
         return False
+    # Confirming the action alone does not rank it above alternatives,
+    # even if a subsequent assistant reply supplied those alternatives.
+    if (re.search(r"\b(?:prefers?|favou?rs?|would rather)\b", belief, re.I)
+            and not re.search(r"\b(?:prefer|favou?r|rather)\b", reply, re.I)):
+        return True
     from app.core.concepts.hypothesis_expression import subject_words
 
     # A question can itself go beyond the belief under test.

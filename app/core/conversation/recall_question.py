@@ -126,6 +126,14 @@ def _scope(question, concepts, messages, recalled):
     if reason_report(question):
         return ("A reason for one activity doesn't rank it against other choices. "
                 "Follow what they said without adding a trade-off or a hidden motive.")
+    if ("?" in question and re.search(r"\b(?:I|my|me)\b", question, re.I)
+            and re.search(r"\b(?:why|reason|motivation)\b", question, re.I)
+            and re.search(r"\b(?:original(?:ly)?|at first|back then)\b", question, re.I)
+            and not re.search(r"\b(?:guess|imagine|speculate|think|suppose)\b", question, re.I)):
+        return ("Recall their first explanation for that exact choice and distinguish any "
+                "later correction. A reason for a different choice, your suggestion or a "
+                "likely benefit cannot supply it. If you have no matching explanation, "
+                "simply say you don't remember why. Leave guesses out.")
     if ("?" in question
             and re.search(r"\b(?:my favou?rite|I (?:like|prefer|enjoy)\w* (?:best|most))\b",
                           question, re.I)

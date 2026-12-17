@@ -34,7 +34,7 @@ def specific_instance(text):
 
 _PURPOSE = r"to (?!(?:the|my|a|an|our|your|his|her|their|that|this|some|another)\b)"
 _REASON = re.compile(
-    r"(?:(?:Actually |Correction, )?I (?:also )?[\w ’'-]{2,85} because [\w ’'-]{2,90}"
+    r"(?:(?:Actually |Correction, |Yes, )?I (?:also )?[\w ’'-]{2,85} because [\w ’'-]{2,90}"
     rf"|(?:Actually I |I also )[\w ’'-]{{2,85}} (?:{_PURPOSE}|so )[\w ’'-]{{2,90}}"
     rf"|I [a-z]+ (?:the|my) [\w ’'-]{{2,60}} {_PURPOSE}[a-z]+ [\w ’'-]{{2,60}})[.!]?", re.I)
 _BACKGROUND = re.compile(
@@ -48,6 +48,10 @@ _STEP_REPORT = re.compile(
 
 def reason_report(words):
     return bool(_REASON.fullmatch(words) and not timephrase.has_relative_deictic(words))
+
+
+_DECISION = re.compile(r"(?:(?:Yes|Correction), |Actually )?I (?:also )?"
+                       r"(?:chose|picked|selected|decided|bought|took|opted|switched|went)\b")
 
 
 def step_report(words):
@@ -106,22 +110,30 @@ def literal_update(candidate, rows, session, name):
         if (row.id != cite["message_id"] or row.session_id != session or row.role != "user"
                 or words != cite.get("quote") or timephrase.has_relative_deictic(words)):
             continue
-        if candidate.get("basis") == "stated" and not step_report(words):
+        explanation = reason_report(words)
+        decision = explanation and _DECISION.match(words)
+        # A mislabelled basis can only recover the speaker's full words.
+        if candidate.get("basis") == "stated" and not (step_report(words) or decision):
             return candidate
-        if personal_background(words):
+        if personal_background(words) or decision:
             kind, temporal = "event", "past_event"
-        elif reason_report(words) and candidate["kind"] == "preference" and not re.search(
-                r"\b(?:prefer|enjoy|love|like|dislike|hate|favourite|favorite)\b", words, re.I):
-            kind, temporal = "fact", "durable"
         elif candidate["kind"] == "preference":
-            return candidate
+            # A taste in the explanation does not turn a decision into a preference.
+            if not explanation:
+                return candidate
+            if re.match(r"(?:Yes, |Actually |Correction, )?I (?:also )?"
+                        r"(?:prefer|enjoy|love|like|dislike|hate)\b", words, re.I):
+                kind, temporal = "preference", candidate.get("temporal_type", "durable")
+            else:
+                kind, temporal = "fact", "durable"
         elif specific_instance(words) or step_report(words):
             kind, temporal = "event", "past_event"
-        elif reason_report(words) or practical_feature(words):
+        elif explanation or practical_feature(words):
             kind, temporal = "fact", candidate.get("temporal_type", "durable")
-            if temporal not in {"durable", "ongoing", "past_event"}:
-                return candidate
         else:
+            return candidate
+        if temporal not in {"durable", "ongoing", "past_event"} and not (
+                kind == "preference" and temporal == "preference"):
             return candidate
         return dict(kind=kind, content=f'{name} said, “{words}”',
                     temporal_type=temporal, salience=candidate.get("salience", .5),

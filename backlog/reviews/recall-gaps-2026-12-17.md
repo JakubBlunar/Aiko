@@ -130,3 +130,41 @@ itself remains variable. No historical cleanup.
 Run scripts.notebook_window_replay with and without AIKO_REPLAY_GROUP
 set to successive. The affected selection passed 212 tests across the
 collector, inline capture, store, admission, integrity and revision paths.
+
+## CN86. Recovering a source and remembering a reason
+
+A legacy note about study music stayed uncited next to a second note
+quoting the same preference. In scripts.notebook_evidence_replay with
+AIKO_REPLAY_GROUP=CN86, both exact claims gained a citation in place at
+both seeds. All ten narrower, contrary and one-off examples left the old
+note provisional. The 28 notes-only and full-history answers followed
+the source. All 14 empty archives left the preference open. One empty
+answer added an unsupported aside about tea.
+
+In scripts.evolving_memory_replay with AIKO_REPLAY_GROUP=leading the
+collector previously borrowed a motive from a reply. In another run
+it added an unsupported comparison to competing travel options. After
+the change all ten stored cases kept the reported action or explanation
+without the extra preference. The ten notes-only and ten full-history
+answers distinguished supplied reasons from missing ones. The ten empty
+controls left the reason open. Aiko still chose an option separately.
+
+In scripts.continuity_days_replay with AIKO_REPLAY_GROUP=decisions and
+AIKO_SEPARATE_CHATS=1, the baseline borrowed the bus fare to explain a
+ferry trip. A further case borrowed the kettle price for an awning
+bought to shade a porch, even with both sources present. At 71 the
+model also mislabeled the purpose's basis. The collector can now recover
+the exact whole decision from that mislabeled proposal. The final rerun
+of the purpose case at both seeds used the verified reader.
+
+Across seven cases at both seeds, all 14 notes-only and 14 full-history
+answers gave the supported reason, distinguished an explicit correction
+or left the answer open. The 14 empty controls supplied no motive.
+Editing out the first explanation after collection kept it out of the
+answer. These tests use short English accounts and do not establish that
+every first explanation will be captured or retrieved.
+
+The final 277 focused tests and 569 affected tests overlap. The affected
+run included 355 subtests and the existing Starlette deprecation warning.
+Both selections exercise the leading-question safeguard, including the
+recorded reason for falling back to the speaker's words.

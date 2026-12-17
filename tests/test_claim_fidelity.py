@@ -283,6 +283,10 @@ def test_action_echo_cannot_import_the_questioners_motive(writer, context_only):
     assert note["content"] == 'Robin said, “Yes, I cycle to work.”'
     assert note["kind"] == "fact" and note["temporal_type"] == "durable"
     assert decision.metadata["admission"]["source_message_ids"] == [2]
+    comparison = dict(candidate, content="Robin prefers cycling over driving.")
+    note, checked = admit_source_note(comparison, rows, user_name="Robin", **kw)
+    assert checked.accepted and checked.metadata["source_note_fallback"] == "borrowed_reason"
+    assert note["content"] == 'Robin said, “Yes, I cycle to work.”'
     action = dict(candidate, kind="fact", content="Robin cycles to work.")
     assert admit_source_note(action, rows, **kw)[0] == action
     for reason in ("because I dislike traffic", "because I love the exercise"):

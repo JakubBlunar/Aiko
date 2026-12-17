@@ -33,7 +33,7 @@ from app.core.memory.personal_response import response_to_moment
 # requests for speculation, keep the full conversational reply.
 _RECALL = re.compile(r"\b(?:remember|recall|did i (?:ever )?(?:say|tell|mention)|"
                      r"what do you (?:actually )?know about my|whose|originally)\b", re.I)
-_REASON = re.compile(r"\b(?:why|my (?:reason|motivation)|what made me)\b", re.I)
+_REASON = re.compile(r"\b(?:why|my (?:original )?(?:reason|motivation)|what made me)\b", re.I)
 _CHOICE = re.compile(r"\b(?:which|what) (?:one )?(?:appeals to you|would you "
                      r"(?:choose|pick|prefer|go for)|do you (?:prefer|like))\b", re.I)
 _OTHER = re.compile(r"\b(?:guess|imagine|might|maybe|suppose|think|should|advice|"
@@ -374,6 +374,65 @@ def _preference(question, old, new):
             "I'm not sure which you prefer now.")
 
 
+_ORIGINAL_ACTION = re.compile(
+    r"(?:(?:why did I |(?:do you remember|can you recall|did I (?:say|mention)) why I )"
+    r"originally |what was my original (?:reason|motivation) for )"
+    r"(?P<verb>[a-z]+) (?P<object>[\w '’-]{2,90})\?", re.I)
+
+
+def _original_explanation(ask, accounts):
+    """Keep the first account distinct from a later correction to that exact action."""
+    verb, obj = (s.casefold() for s in ask.groups())
+    if re.search(r"\b(?:that|it|this|and|or|but|because|instead|then)\b", obj):
+        return ""
+    past = {"choose": "chose", "take": "took", "buy": "bought", "go": "went",
+            "make": "made", "get": "got", "keep": "kept", "leave": "left"}
+    action = verb
+    if ask[0].lower().startswith("what was"):
+        if not verb.endswith("ing"):
+            return ""
+        stem = verb[:-3]
+        action = past.get(stem) or past.get(stem + "e") or stem + "ed"
+    elif ask[0].lower().startswith("why did"):
+        action = past.get(verb, verb.removesuffix("e") + "ed")
+    target = "i " + action + " " + obj
+    first = correction = ""
+    for words in accounts:
+        line = words.removeprefix("Yes, ").rstrip(".!")
+        statement = _LEAD.sub("", line)
+        revised = line != statement
+        comparison = statement.casefold()
+        detail = comparison.removeprefix(target)
+        if detail and not (comparison.startswith(target) and (
+                detail.startswith(" because ") or re.match(r" to [a-z]+ (?:the|my|a) ", detail))):
+            # A different object can share the same verb. A variation on
+            # this object, or an elliptical update, needs a fuller reading.
+            if (revised or obj in comparison or _UNRESOLVED.match(words)
+                    or not comparison.startswith("i " + action + " ")):
+                return ""
+            continue
+        if (_UNSAFE.search(words) or timephrase.has_relative_deictic(words)
+                or not (report := _perspective(statement))):
+            return ""
+        if revised:
+            if (not first or correction or comparison == target
+                    or not line.startswith(("Actually ", "Correction, "))):
+                return ""
+            correction = report
+        elif not first:
+            first = statement
+        elif comparison != target:
+            return ""
+    if not first:
+        return ""
+    if correction:
+        if " because " not in first:
+            return ""
+        original = _perspective(first).removeprefix("You ")
+        return f"You first said you {original} Then you corrected that. {correction}"
+    return _answer(ask[0], first)
+
+
 def _reason(question, old, new):
     """Require the same complete action, not merely two reports mentioning a topic."""
     action, _, reason = old.partition(" because ")
@@ -533,10 +592,12 @@ def personal_account(question, messages, visible, db, session, current_id):
     taste = bool(question and _TASTE.fullmatch(question))
     completion = _DID.fullmatch(question or "")
     former = former_activity(question)
+    original_action = _ORIGINAL_ACTION.fullmatch(question or "")
     joint = joint_outcome(question)
     agreement = bool(question and agreement_question(question))
     if (not question or len(question) > 600 or not (
-            agreement or joint or completion or taste or former or _RECALL.search(question)
+            agreement or joint or completion or taste or former or original_action
+            or _RECALL.search(question)
             or question.lower().startswith("who "))
             or _OTHER.search(re.sub("^when exactly ", "when ", question, flags=re.I))
             or question.count("?") > 2
@@ -552,7 +613,7 @@ def personal_account(question, messages, visible, db, session, current_id):
         if len(parts) != 2 or not _CHOICE.search(parts[0]) or not _REASON.search(parts[1]):
             return None
         choice, question = parts[0] + "?", parts[1]
-    elif not (agreement or joint or taste or completion or former) and not re.match(
+    elif not any((agreement, joint, taste, completion, former, original_action)) and not re.match(
             r"(?:who|whose|what|(?:can|do) you (?:remember|recall)|did I)\b", question, re.I):
         return None
     records = list(visible)
@@ -621,6 +682,9 @@ def personal_account(question, messages, visible, db, session, current_id):
     accounts = _verified_accounts(question, records, db, session, current_id, messages[:i])
     if not accounts:
         return None
+    if original_action:
+        reply = _original_explanation(original_action, accounts)
+        return Account(reply) if reply else None
     if report := name_question(question):
         answer = event_identity(report, accounts)
         return Account(answer) if answer else None

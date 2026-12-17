@@ -277,6 +277,48 @@ def test_reject_stale_or_different_speaker_update(db):
     assert answer(db, old, question=OBJECTS, history=[prior]) is None
 
 
+def test_original_explanation_uses_action_and_source_order_not_retrieval_rank(db):
+    q = "Why did I originally choose the loft?"
+    first = remember(db, "I chose the loft because I liked the light.")
+    other = remember(db, "I chose the studio because it was cheap.")
+    repeat = remember(db, "I chose the loft.")
+    for group in ((first,), (other, first), (repeat, first, first)):
+        text = answer(db, *group, question=q).answer
+        assert "liked the light" in text and "cheap" not in text
+    update = remember(db, "Actually I chose the loft because it was quiet.")
+    text = answer(db, update, first, question=q).answer
+    assert text.index("liked the light") < text.index("quiet")
+    assert "correct" in text
+    assert answer(db, update, question=q) is None
+    assert db.update_message_content(first[0], "I was only considering the loft.")
+    assert answer(db, first, question=q) is None
+
+
+def test_first_purpose_needs_matching_action_and_object(db):
+    q = "What was my original reason for buying the desk?"
+    desk = remember(db, "I bought the desk to use the corner.")
+    chair = remember(db, "I bought the chair because it was cheap.")
+    assert answer(db, chair, desk, question=q).answer == (
+        "You told me you bought the desk to use the corner.")
+    assert answer(db, chair, question=q) is None
+    assert answer(db, remember(db, "I took the desk to the office."),
+                  question="What was my original reason for taking the desk?") is None
+
+
+def test_original_explanation_requires_the_same_decision(db):
+    q = "Do you remember why I originally picked the green cover?"
+    bare = remember(db, "I picked the green cover.")
+    wrong = remember(db, "I picked the green door because it was cheaper.")
+    assert "not why" in answer(db, wrong, bare, question=q).answer
+    assert answer(db, wrong, question=q) is None
+    assert answer(db, remember(db, "I picked the green cover because I liked it.",
+                               key="other:archive"), question=q) is None
+    assert answer(db, remember(db, "I picked the green cover because I liked it.",
+                               role="assistant"), question=q) is None
+    guess = "Can you guess why I originally picked the green cover?"
+    assert answer(db, bare, question=guess) is None
+
+
 def test_open_reason_can_be_grounded_but_repeat_does_not_cancel_it(db):
     old = remember(db, FACT)
     full = remember(db, "I take the ferry because I enjoy the breeze.")

@@ -8,7 +8,8 @@ import sqlite3
 from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import stated_pattern
 from app.core.memory.activity_reports import (
-    activity_update, personal_background, practical_feature, specific_instance, stopped,
+    activity_update, personal_background, practical_feature, reason_report, specific_instance,
+    stopped,
 )
 from app.core.memory.day_account import named_day
 from app.core.memory.memory_origin import memory_origin
@@ -148,6 +149,8 @@ def has_report_receipt(memory):
 
 def _personal_reason(quote):
     """Keep the difference between a correction and an additional reason visible."""
+    if isinstance(quote, str) and reason_report(quote):
+        return True
     return bool(isinstance(quote, str) and len(quote) <= 200
                 and re.fullmatch(r"(?:Actually |Correction, )?I [A-Za-z -]{2,100}"
                                  r"(?: because | so | to )[A-Za-z -]{2,100}[.!]?", quote)

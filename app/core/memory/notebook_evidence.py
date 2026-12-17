@@ -1,6 +1,44 @@
 """A provisional notebook entry must not swallow a stronger source during deduplication."""
 import re
 
+from app.core.memory.reflective_evidence import eligible
+
+
+_TASTE = re.compile(r"I (prefer|like|love|enjoy|dislike|want|need) ([\w '-]{2,160})[.!]?")
+
+
+def _quoted_claim(incoming):
+    """A complete attributed quote can embed quite differently from a short notebook tag."""
+    meta = incoming.metadata or {}
+    admission = meta.get("admission")
+    if (incoming.kind not in {"preference", "fact"} or not isinstance(admission, dict)
+            or admission.get("writer") != "extractor" or not incoming.source_message_id
+            or admission.get("supersedes_memory_id") or incoming.event_time
+            or incoming.temporal_type not in {"durable", "preference"}
+            or any(meta.get(k) for k in ("observation", "follow_through", "contextual_relation",
+                                         "item_context", "pursuit_evidence"))):
+        return None
+    who = admission.get("subject_name")
+    prefix = f'{who} said, “'
+    if not who or not incoming.content.startswith(prefix) or not incoming.content.endswith("”"):
+        return None
+    match = _TASTE.fullmatch(incoming.content[len(prefix):-1])
+    return f"{who} {match[1]}s {match[2]}" if match else None
+
+
+def quoted_notebook_id(incoming, store):
+    """Nominate a single possible match. The locked update rechecks the note and live source."""
+    claim = _quoted_claim(incoming)
+    if claim is None:
+        return None
+    matches = [
+        m.id for m in store.list_recent(kind="self_tagged", limit=32, pinned_first=False)
+        if m.source_session == incoming.source_session and m.content.rstrip(".!") == claim
+        and uncited_note(m) and incoming.source_message_id in m.metadata["admission"].get(
+            "input_message_ids", [])
+    ]
+    return matches[0] if len(matches) == 1 else None
+
 
 def uncited_note(memory):
     admission = memory.metadata.get("admission") or {}
@@ -12,10 +50,12 @@ def uncited_note(memory):
 
 def recovered_evidence(memory, incoming, conn):
     """Match the whole user statement in the original window, never vector similarity."""
-    if (not uncited_note(memory) or memory.pinned or memory.tier != "scratchpad"
+    if (not uncited_note(memory) or not eligible(memory) or memory.pinned
+            or memory.tier != "scratchpad"
             or incoming.kind not in {"preference", "fact"}
             or memory.source_session != incoming.source_session
-            or memory.temporal_type != "durable" or incoming.temporal_type != "durable"
+            or memory.temporal_type != "durable"
+            or incoming.temporal_type not in {"preference", "durable"}
             or memory.metadata.get("content_versions") or memory.metadata.get("memory_repair")):
         return None
     original = memory.metadata["admission"]
@@ -47,16 +87,20 @@ def recovered_evidence(memory, incoming, conn):
         return None
     # Compare one complete statement. A new qualifier, different verb or another
     # person's name cannot be normalized into evidence for the original note.
-    match = re.fullmatch(r"I (prefer|like|love|enjoy|dislike|want|need) ([\w '-]{2,160})[.!]?",
-                         row[0])
+    match = _TASTE.fullmatch(row[0])
     if not match:
         return None
     who, _, rest = memory.content.rstrip(".!").partition(" ")
     verb = match[1] + "s "
-    if (who != admission.get("subject_name") or rest != verb + match[2]
-            or not incoming.content.startswith(who + " " + verb)
-            or incoming.content.rstrip(".!").removeprefix(who + " " + verb) not in {
-                match[2], "her " + match[2], "his " + match[2], "their " + match[2]}):
+    if who != admission.get("subject_name") or rest != verb + match[2]:
+        return None
+    quoted = (_quoted_claim(incoming) == memory.content.rstrip(".!")
+              and incoming.content == f'{who} said, “{row[0]}”')
+    paraphrase = (incoming.temporal_type == "durable"
+                  and incoming.content.startswith(who + " " + verb)
+                  and incoming.content.rstrip(".!").removeprefix(who + " " + verb) in {
+                      match[2], "her " + match[2], "his " + match[2], "their " + match[2]})
+    if not (quoted or paraphrase):
         return None
     return {"claim_fidelity": fidelity,
             "admission": {**original, "evidence": [{"message_id": mid, "quote": row[0]}],

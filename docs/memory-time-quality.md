@@ -42,6 +42,14 @@ about an explicitly single occasion can retain the complete account as
 an event. Neither a similar notebook entry nor an isolated choice
 establishes a broader preference.
 
+When the collector quotes an entire preference, the store can look for a
+single matching provisional entry among the 32 most recent user notebook
+notes. The original input must include that exact message in the same
+session. The locked update checks the speaker, wording, timestamp and
+revision before attaching a citation. This preserves the note's ID,
+confidence, wording and tier. A different scope, an edited source or an
+opposite preference cannot verify that note.
+
 When a personal recall question also asks about frequency, the reply can
 quote a single verified statement that explicitly describes recurrence,
 including the circumstances. An isolated event leaves recurrence open.
@@ -458,6 +466,15 @@ with message IDs breaking ties. Retrieval rank and repeated citations carry
 no extra weight. A second account can supply a reason. Repeating the action
 alone leaves that reason intact. A correction can retract it without naming
 another reason.
+
+For short first-person explanations, the collector can keep the whole
+statement, including an explicit reason after a leading question. A taste
+mentioned as the reason for a particular decision needn't be a general
+preference for the option. For direct questions about the original reason,
+the factual reader can match an exact action and object in verified
+reports and distinguish the first explanation from a later correction.
+More complex wording stays with the reply model. The same turn can remind
+it to leave the reason open when only a different choice is explained.
 
 For two clear reports about the same preference, Aiko can keep an exception
 with its condition, distinguish one past choice from a change of mind, or

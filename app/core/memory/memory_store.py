@@ -1076,6 +1076,13 @@ class MemoryStore:
                             continue
                         dup_id = mem.id
                         break
+        if (dup_id is None and not pinned and not skip_dedupe
+                and candidate.metadata.get("claim_fidelity")):
+            from app.core.memory.notebook_evidence import quoted_notebook_id
+
+            note_id = quoted_notebook_id(candidate, self)
+            if note_id is not None and self.update(note_id, _notebook_evidence=candidate):
+                return None
         if dup_id is not None and candidate.metadata.get("claim_fidelity"):
             from app.core.memory.notebook_evidence import uncited_note
 

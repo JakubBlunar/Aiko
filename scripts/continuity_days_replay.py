@@ -7,6 +7,7 @@ import os
 import sqlite3
 
 from app.core.infra import timephrase
+from app.core.infra.chat_database import ChatDatabase
 from scripts.memory_opportunity_replay import KEY, Case, exercise, local_transport
 from scripts.notebook_recall_replay import later
 from scripts.overnight_replay import run
@@ -142,6 +143,26 @@ def separate_days(cases):
         yield case, question, tuple(text for role, text in case.history if role == "user")
 
 
+def decisions():
+    choice = "I chose the ferry"
+    first = choice + " because I enjoy the breeze."
+    for label, earlier, update, expected in (
+        ("repeat", first, choice + ".", "breeze"),
+        ("other", first, "I chose the bus because it was cheaper.", "breeze, not cost"),
+        ("missing", choice + ".", "I chose the bus because it was cheaper.", "unknown"),
+        ("edited", first, choice + ".", "earlier reason withdrawn by editing the source"),
+        ("correction", first, "Actually I chose the ferry because it was faster.",
+         "breeze was the first account, corrected to speed"),
+    ):
+        yield Case(label, expected, update), "Why did I originally choose the ferry?", (earlier,)
+    yield Case("colour", "contrast, not price", "I picked the frame because it was cheap."), (
+        "Do you remember why I originally picked the blue mat?"), (
+        "I picked the blue mat because I liked the contrast.",)
+    yield Case("purpose", "shade, not cost", "I bought the kettle because it was cheap."), (
+        "What was my original reason for buying the awning?"), (
+        "I bought the awning to shade the porch.",)
+
+
 def explanations():
     from scripts.evolving_memory_replay import reasons
 
@@ -217,6 +238,7 @@ def proposals():
 
 
 GROUPS = {
+    "decisions": decisions,
     "plans": conditional_plans,
     "visitors": named_visitors,
     "CN72": proposals,
@@ -231,7 +253,7 @@ GROUPS = {
 def collect(root, client, args, embedder, case, session=KEY):
     result = exercise(root, client, args, embedder, case, session_key=session)
     return dict(notes=[row["text"] for row in result["stored"]], reply=result["reply"],
-                proposed=result["proposals"], finish=result["finish"],
+                proposed=result["proposals"], finish=result["finish"], batch=result["batch"],
                 calls=result["collector_calls"])
 
 
@@ -259,6 +281,11 @@ def trial(root, client, args, embedder):
                                                  sessions[-1]))
                 final = case if group in {"CN72", "CN74"} else replace(case, history=())
                 collected.append(collect(root, client, args, embedder, final))
+                if case.name == "decisions_edited":
+                    db = ChatDatabase(root / (case.name + ".db"))
+                    with closing(db._get_conn()):
+                        assert db.get_message_row(1).content == days[0]
+                        assert db.update_message_content(1, case.message)
                 answers = []
                 for arm in ("notes", "full", "empty"):
                     branch = replace(case, name=case.name + "_" + arm)

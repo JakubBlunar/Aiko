@@ -47,6 +47,7 @@ def test_recalled_report_time_focus(question, expected):
 @pytest.mark.parametrize("kind", ["fact", "preference"])
 @pytest.mark.parametrize("words", [
     "Actually I walk to work to avoid traffic.", "I prefer quiet only while working.",
+    "Yes, I walk to work because I like the quiet.",
 ])
 def test_preserve_complete_attributed_reason_and_recheck_its_receipt(records, kind, words):
     db, store = records

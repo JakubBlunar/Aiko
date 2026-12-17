@@ -61,6 +61,33 @@ def test_correction_guidance_leaves_the_details_open():
     assert "I pinned the photo to your jacket." in reply[0]["content"]
 
 
+@pytest.mark.parametrize(("words", "kind", "temporal"), [
+    ("Yes, I walk to work because I like the quiet.", "fact", "durable"),
+    ("I chose the corner because I love the light.", "event", "past_event"),
+    ("I bought the lamp to see the keys.", "event", "past_event"),
+    ("I prefer the corner because I like the quiet.", "preference", "preference"),
+])
+def test_taste_in_the_reason_does_not_change_the_action(words, kind, temporal):
+    row = NS(id=5, role="user", session_id="s", content=words)
+    note = dict(kind="preference", temporal_type="preference", content="Jo likes music.",
+                evidence=[dict(message_id=5, quote=words)])
+    saved = literal_update(note, [row], "s", "Jo")
+    assert (saved["kind"], saved["temporal_type"]) == (kind, temporal)
+    assert saved["content"] == f'Jo said, “{words}”'
+
+
+def test_wrong_basis_only_recovers_a_complete_cited_decision():
+    words = "I picked the window seat to see the mountains."
+    row = NS(id=5, role="user", session_id="s", content=words)
+    note = dict(kind="event", basis="stated", content="Jo wants a cheap seat.",
+                evidence=[dict(message_id=5, quote=words)])
+    saved = literal_update(note, [row], "s", "Jo")
+    assert saved["basis"] == "reported" and saved["content"] == f'Jo said, “{words}”'
+    assert literal_update(note, [row], "other", "Jo") is note
+    row.content = words + " Or so my sister thinks."
+    assert literal_update(note, [row], "s", "Jo") is note
+
+
 def test_destinations_do_not_establish_a_reason():
     assert not reason_report("I moved my seat to the left.")
     assert not reason_report("I also took the letter to my office.")

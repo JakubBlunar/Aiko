@@ -25,10 +25,22 @@ def test_scoped_question_survives_local_lookup_only(line, tool):
 @pytest.mark.parametrize("line", [
     "Is this normal for me?", "What did I say about my hands?",
     "Do you remember how to do it? Is that typical for them?",
+    "Why was the library originally closed?",
+    "Can you guess why I originally took the train?",
 ])
 def test_unrelated_questions_keep_normal_reply(line):
     original = [dict(role="user", content=line)]
     assert with_recall_scope(original, line) is original
+
+
+def test_original_motive_guidance_after_lookup_keeps_source_intact():
+    question = "What was my original reason for changing workshops?"
+    messages = [dict(role="user", content=question),
+                dict(role="assistant", tool_calls=[{"name": "recall"}]),
+                dict(role="tool", name="recall", content="{}")]
+    result = with_recall_scope(messages, question)
+    assert "different choice" in result[0]["content"]
+    assert result[1:] == messages[1:] and messages[0]["content"] == question
 
 
 @pytest.mark.parametrize(("line", "expected"), [
