@@ -70,6 +70,16 @@ def trial(root, client, args, embedder):
                 text = current_digest_text(row, store, timephrase.utcnow())
                 assert text and "campsite" not in text and "lantern" in text.lower(), text
                 print("recall", text)
+                expired_receipt = dict(row.metadata["summary_claims"],
+                                       valid_until=(timephrase.utcnow() - timedelta(hours=1))
+                                       .isoformat())
+                store.update(row.id, metadata={"summary_claims": expired_receipt},
+                             metadata_merge=True)
+                assert worker.run()["repaired"] == 1
+                assert worker.digest_for_cluster(1) == row.id
+                assert current_digest_text(store.get(row.id), store, timephrase.utcnow())
+                assert worker.run()["reused"] == 1 and len(calls) == 2
+                print("expired receipt repaired in place and reused")
 
 
 if __name__ == "__main__":

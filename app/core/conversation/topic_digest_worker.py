@@ -59,7 +59,7 @@ from app.core.proactive.topic_match import content_words
 from app.core.session.session_text_utils import resolve_user_name
 from app.core.infra import timephrase
 from app.core.conversation.topic_digest_sources import (
-    capture_sources, digest_relations_current, draft_recallable,
+    capture_sources, current_digest_text, digest_relations_current, draft_recallable,
 )
 
 if TYPE_CHECKING:
@@ -292,6 +292,7 @@ class TopicDigestWorker:
         pending_ids: set[int] = set()
         now = self._clock()
         reused = 0
+        unusable = set()
         todo: list[Any] = []
         for cluster in dense:
             rep = int(cluster.representative_id)
@@ -303,10 +304,12 @@ class TopicDigestWorker:
                 continue
             cached = self._read_cache(rep)
             mem_id = self._cached_memory_id(cached)
+            digest = self._get_digest(mem_id) if mem_id is not None else None
+            if digest is not None and not current_digest_text(digest, self._memory_store, now):
+                unusable.add(cid)
             if (
-                mem_id is not None
+                digest is not None and cid not in unusable
                 and cached.get("fingerprint") == sources.fingerprint
-                and (digest := self._get_digest(mem_id)) is not None
                 and not timephrase.has_relative_deictic(digest.content)
                 and digest_relations_current(digest, sources)
             ):
@@ -326,8 +329,15 @@ class TopicDigestWorker:
         # Fresh snapshots keep largest-first order. Among previous failures,
         # let the longest-waiting cluster take the next generation slot.
         todo.sort(key=lambda item: (item[0] is not None, item[0]))
+        # Spend a normal slot on a broken cache hit, even during a backlog.
+        # A previous failure still takes its turn behind fresh work.
+        for index, (retry, cluster, _, _) in enumerate(todo):
+            if retry is None and int(cluster.cluster_id) in unusable:
+                todo.insert(0, todo.pop(index))
+                break
         pending = len(todo) + len(retry_after)
         written = 0
+        repaired = 0
         for _, cluster, existing_id, sources in todo[:max_per_run]:
             if self._cancel_event.is_set():
                 break
@@ -352,6 +362,7 @@ class TopicDigestWorker:
                               fingerprint=sources.fingerprint)
             new_map[int(cluster.cluster_id)] = mem_id
             written += 1
+            repaired += int(int(cluster.cluster_id) in unusable)
 
         self._publish_map(new_map)
         self._retry_after = retry_after
@@ -380,6 +391,8 @@ class TopicDigestWorker:
             "dense": len(dense),
             "written": written,
             "reused": reused,
+            "unusable": len(unusable),
+            "repaired": repaired,
             "pending": pending - written,
             "cooling_down": len(retry_after),
             "mapped": len(new_map),

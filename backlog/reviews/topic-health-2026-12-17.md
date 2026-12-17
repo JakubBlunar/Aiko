@@ -21,3 +21,10 @@ The lantern pair also passed at seed 127. A controlled worker replay
 rejected a partly unsupported draft before embedding and declined a
 previously valid draft when the clock crossed its deadline during
 embedding. 138 tests and 22 subtests passed.
+
+
+## 3. Bounded repair
+
+At seed 71 an expired cached receipt was regenerated under its existing ID
+and reused on the next run. The two-topic restart replay repaired one row
+per pass with one slot, preserving the waiting row. 139 tests and 22 subtests passed.

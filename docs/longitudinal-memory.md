@@ -210,6 +210,9 @@ Topics below the usable minimum wait for the next interval without generation.
 New drafts must pass recall for every claim both before and after embedding.
 If a later edit invalidates just one claim in a saved digest, the remaining
 supported claims can still be recalled.
+An unreadable cached digest gets a repair opportunity in the normal
+worker budget, even with unchanged inputs. A failed repair waits in
+the ordinary retry queue. Pending rows survive until their turn.
 They keep the representative first and rotate among subjects and contexts.
 In crowded groups they give distinct accounts and wording a chance before
 backfilling details. Matching copies from the same cited messages share a slot.

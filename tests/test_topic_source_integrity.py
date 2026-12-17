@@ -377,3 +377,23 @@ def test_choosing_the_placeholder_as_a_name_makes_it_sticky(setup):
                           cluster_store=TopicClusterStore(db))
     for candidate in (graph, restored):
         assert title in {entry.label for entry in candidate.interest_map()}
+
+
+def test_expired_cached_summaries_repair_one_at_a_time_after_restart(setup):
+    db, store, graph = setup
+    model = _FakeOllama("A specific observation about the tiles.")
+    worker = _worker(db, graph, store, model)
+    assert worker.run()["written"] == 2
+    original = dict(worker.cluster_digest_map)
+    for mid in original.values():
+        receipt = dict(store.get(mid).metadata["summary_claims"],
+                       valid_until="2001-01-01T00:00:00Z")
+        store.update(mid, metadata={"summary_claims": receipt}, metadata_merge=True)
+    worker = _worker(db, graph, store, model, _agent_settings(topic_digest_max_per_run=1))
+    first = worker.run()
+    assert (first["unusable"], first["repaired"], first["pending"]) == (2, 1, 1)
+    assert model.calls == 3 and len(worker.cluster_digest_map) == 1
+    assert all(store.get(mid) for mid in original.values())
+    assert worker.run()["repaired"] == 1
+    assert worker.cluster_digest_map == original
+    assert worker.run()["reused"] == 2 and model.calls == 4
