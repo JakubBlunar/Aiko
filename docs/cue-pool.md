@@ -377,6 +377,9 @@ explicit question checks a speaker's statement for an answer about the
 referent and the requested property. A volunteered answer can settle it on
 the same turn. A subject-directed seed can also settle from Aiko's answer.
 Time and place are separate details. A time alone leaves a venue open.
+An interval like "in two hours" does not name a venue. Tentative or
+negated details stay open. A confirmed time can stand on its own when a
+separate clause says the venue is unknown.
 For a combined question such as “when and where”, one statement needs
 to support both parts before the seed can settle. A partial reply does
 not trigger a follow-up. Separately keyed seeds can settle independently.

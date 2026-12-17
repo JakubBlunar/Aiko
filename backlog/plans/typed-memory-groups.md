@@ -720,3 +720,14 @@ The existing reader can serve these explicit questions without a new
 group. It does not track every later use. A second naming, a retirement,
 an unavailable source or a different session can leave credit open.
 Keep cross-session attribution and natural reuse under observation.
+
+
+## TG9 follow-up · A question answered in pieces
+
+Run `python -m scripts.question_parts_replay --seed 71` with local
+Qwen3 embeddings (0.6b) and disposable cue stores. The expanded
+single-turn replay initially missed 8 of 22 histories. It mistook
+intervals for venues, accepted qualified or negated answers, and lost a
+confirmed time beside an explicitly unknown venue. All 22 expected
+sets of settled questions now match. This measures the seed matcher,
+without a generative decision or any live chat data.

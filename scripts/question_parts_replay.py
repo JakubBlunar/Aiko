@@ -21,6 +21,10 @@ def histories():
             (f"{name} starts at noon and takes place at the library.", [0, 1, 3]),
             (f"Maybe {name} starts at noon.", []),
             (f"Actually, {name} starts at 14:30.", [0]),
+            (f"{name} starts at noon but the venue is unknown.", [0]),
+            (f"{name} is in two hours.", []),
+            (f"{name} isn't at noon or at the theatre.", []),
+            (f"I think {name} starts at noon at the park.", []),
         ]
 
 
@@ -42,10 +46,17 @@ def probe(path, vectors, name, other, message):
 def trial(root, client, args, embeddings):
     if os.getenv("TG9_LATER"):
         return recall(root, client, args, embeddings)
-    for i, (name, other, cases) in enumerate(histories()):
-        for j, (message, expected) in enumerate(cases):
-            used = probe(root / f"{i}-{j}.db", embeddings, name, other, message)
-            print(json.dumps(dict(message=message, expected=expected, used=used)), flush=True)
+    from scripts.memory_opportunity_replay import local_transport
+
+    failed = []
+    with local_transport():
+        for i, (name, other, cases) in enumerate(histories()):
+            for j, (message, expected) in enumerate(cases):
+                used = probe(root / f"{i}-{j}.db", embeddings, name, other, message)
+                print(json.dumps(dict(message=message, expected=expected, used=used)), flush=True)
+                if used != expected:
+                    failed.append(message)
+    assert not failed, failed
 
 
 def recall(root, client, args, embeddings):

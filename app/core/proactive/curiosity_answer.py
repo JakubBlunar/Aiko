@@ -67,11 +67,21 @@ _LOCATION = re.compile(
     r"\b(?:at|in|near|inside|outside|beside|behind)\s+(?:(?:the|a|an)\s+)?"
     r"(?!(?:the|a|an|morning|afternoon|evening|night|midday|dawn|dusk|and|or)\b)[a-z]", re.I,
 )
+_SCHEDULE_DOUBT = re.compile(
+    r"\b(?:not|never|\w+n['’]t|perhaps|possibly|could|guess|i think|i suspect|"
+    r"i believe|unsure|unconfirmed|either|or|no longer|instead of)\b", re.I,
+)
+_INTERVAL = re.compile(
+    r"\bin (?:a few|a couple of|\w+|\d+) (?:minutes?|hours?|days?|weeks?|months?|years?)\b"
+    r"|\b(?:in|at) (?:the )?(?:last|next|this|early|late|about|around|least|most|"
+    r"advance|time|january|february|march|april|may|june|july|august|september|"
+    r"october|november|december)\b", re.I,
+)
 
 
 def _has_location(sentence):
     # A clock time or calendar anchor is not a venue.
-    return bool(_LOCATION.search(_TIME.sub("#", sentence)))
+    return bool(_LOCATION.search(_INTERVAL.sub("#", _TIME.sub("#", sentence))))
 
 
 def competing_question(asked, reply, *, hunch=False):
@@ -100,16 +110,33 @@ def specific_ask(question, reply, *, subject=""):
     return span
 
 
+def question_parts(question):
+    """Split coordinated question words only. Keep the same subject and modifiers."""
+    pair = _COMPOUND.search(question)
+    if not pair:
+        return {}
+    parts = {}
+    for word in pair.groups():
+        if not pair.start():
+            word = word[:1].upper() + word[1:]
+        parts[_property(word)] = question[:pair.start()] + word + question[pair.end():]
+    return parts if len(parts) == 2 else {}
+
+
+def answered_parts(subject, parts, text, verdict):
+    if not verdict.echoed or not text:
+        return set()
+    return {kind for kind, question in parts.items()
+            if _answered(subject, question, text, verdict)}
+
+
 def volunteered_answer(subject, question, text, verdict):
     """Evaluate one speaker at a time so an object's name cannot certify another's answer."""
     if not verdict.echoed or not text:
         return False
-    pair = _COMPOUND.search(question)
-    if pair:
-        # A cue has just one settlement state. Leave it available if a
-        # speaker supplied only one of the requested details.
-        return all(_answered(subject, question[:pair.start()] + word + question[pair.end():],
-                             text, verdict) for word in pair.groups())
+    parts = question_parts(question)
+    if parts:
+        return answered_parts(subject, parts, text, verdict) == parts.keys()
     return _answered(subject, question, text, verdict)
 
 
@@ -118,8 +145,14 @@ def _answered(subject, question, text, verdict):
     # uncertain throughout; a later "I wonder who made it" is independent.
     sentences = []
     requested = _property(question)
+    schedule = requested in {"time", "place"}
+    if schedule and "?" not in text:
+        # A qualified sibling clause needn't erase an independent statement.
+        text = re.sub(r"\s+(?:and|but)\s+(?=(?:the )?(?:venue|place|room|location|"
+                      r"date|time|start time)\b)", ". ", text, flags=re.I)
     for part in re.findall(r"[^.!?]+[.!?]?", text):
         if (_UNRESOLVED.search(part) or part.endswith("?")
+                or (schedule and _SCHEDULE_DOUBT.search(part))
                 or (requested == "reason" and _POSSIBLE_CAUSE.search(part))):
             # A bare qualification retracts the preceding assertion.
             if re.fullmatch(r"\s*(?:(?:actually|well)[, ]+)?(?:i['’]m |i am )?"
@@ -132,6 +165,7 @@ def _answered(subject, question, text, verdict):
                                part, flags=re.I)
             sentences.extend(clause.strip() for clause in clauses if clause.strip())
     entity = tokens(subject.split(" of ")[-1]) - _GENERIC
+    owners = re.findall(r"\b([\w-]+)['’]s\b", subject, re.I) if schedule else []
     for index, sentence in enumerate(sentences):
         if not sentence:
             continue
@@ -140,6 +174,9 @@ def _answered(subject, question, text, verdict):
             r"^(?:it|they|its|the inside)\b", sentence, re.I,
         ) else ""
         mentioned = words | tokens(prior)
+        if owners and any(not re.search(rf"\b{re.escape(owner)}['’]s\b",
+                                        prior + " " + sentence, re.I) for owner in owners):
+            continue
         if requested == "material":
             if not _DESCRIBED.search(sentence):
                 continue
