@@ -855,3 +855,28 @@ The focused integration run covered the collector, notebook, question
 progress, cues, wants and delivery (682 tests and 121 subtests).
 A final focused rerun including the cropped-quote control passed
 145 tests and three subtests. Lint and backlog link checks passed.
+
+
+### Testing the premise of an invited question
+
+`scripts.curiosity_premise_replay` with `PREMISE_TRIAL=chat`,
+`compact` and `fresh` at seed 71 used local DeepSeek V4 Pro 9B Q6K
+and Qwen 3.5 9B, 8,192 context, 192 output tokens. Fresh trials
+contrast an unspecified trial with a bicycle trial, and a launch
+where only Aiko suggested a novel with one where Mira explicitly
+named it. A switch to a kite is the control. Before the change the
+ordinary reply guessed a guest list. A first structured attempt
+quoted a trial correctly and still asked about a defendant.
+
+Final run through TurnRunner with the controlled cue and synthetic
+persona used one model call in each of 32 invitation turns. Both
+models left acting, singing, a legal proceeding and a gallery open
+in the bare cases. DeepSeek asked about the bicycle only when given.
+Both pivots went through normal chat and followed the kite. This is
+a targeted reading on an explicit subject match. The model may
+pass, an incomplete reading can still fall back to chat, and it
+doesn't make a cue appear. DeepSeek once assumed a radio interview
+already happened. Qwen's short-budget reaction still imagined a
+smell as present, and its kite response introduced a digital contrast.
+Neither a real quote nor simpler wording guarantees fidelity.
+Focused checks passed 245 tests and eight subtests.

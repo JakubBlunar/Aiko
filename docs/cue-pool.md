@@ -388,6 +388,14 @@ stays in the pool for review. It can contain speculation. Guidance on
 checking the question's premise travels with the cue even when there is
 only room for the short handling note.
 
+An explicit invitation about the subject of a visible question can use
+the existing turn reading. Aiko can pass, ask her own question or use a
+plainer version of it. Earlier assistant guesses stay out of the evidence.
+Between two viable questions the reader prefers the one adding fewer
+new terms to the speaker's description. This is a wording preference,
+not proof that its premise is true. Other topics, pivots and cues omitted
+from the prompt do not activate this reading.
+
 Pending curiosity seeds can settle before Aiko sees them. A seed with an
 explicit question checks a speaker's statement for an answer about the
 referent and the requested property. A volunteered answer can settle it on

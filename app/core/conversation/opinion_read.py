@@ -4,6 +4,7 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation import curiosity_premise
 from app.core.conversation import decision_windows, independent_association, observation_checks
 from app.core.conversation import decision_hindsight, trial_comparison
 from app.core.conversation import passage_answer
@@ -416,6 +417,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'What a relief or That sounds rough"}. Match the news in your own voice. '
                          'No guesses about who helped.'),
                      CLUE_GUIDANCE: CLUE_CONTRACT,
+                     curiosity_premise.INVITED: curiosity_premise.ASK,
                      personal_association.GUIDANCE: personal_association.CONTRACT,
                      personal_association.OBSERVATION: personal_association.OBSERVATION_CONTRACT,
                      independent_association.GUIDE: independent_association.CONTRACT,
@@ -1158,6 +1160,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                   f"Now they say: {json.dumps(latest)}")
     if guidance in (PREPARATION, QUIET_OUTCOME, REVISED_EFFECT):
         context_turns = []
+    if guidance == curiosity_premise.INVITED:
+        # A previous speculative question is not evidence for the next one.
+        context_turns = [m for m in context_turns if m["role"] == "user"]
     if guidance == CLUE_GUIDANCE:
         clue_questions, clue_news, clue_list = clue_input(latest, before + after)
         if not clue_questions:
@@ -1298,6 +1303,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         result = contribution_source(result, contract, sources)
         if ungrounded_limit(result, sources):
             return "I don't have a suggestion I'm sure would respect that limit."
+    if guidance == curiosity_premise.INVITED:
+        return curiosity_premise.invited_reply(
+            result, [strip_history_age_prefix(m["content"]) for m in context_turns
+                     if isinstance(m.get("content"), str)])
     if guidance == CLUE_GUIDANCE:
         return clue_reply(result, clue_questions, clue_news)
     if guidance == READING:

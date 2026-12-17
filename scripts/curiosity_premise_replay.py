@@ -1,6 +1,6 @@
 """Check what a bare event name licenses, using only invented local histories.
 
-Set PREMISE_TRIAL to seeds, chat, compact or collector for worker and controlled
+Set PREMISE_TRIAL to seeds, chat, fresh, compact or collector for worker and controlled
 spoken probes. Inspect output for unsupported particulars even in questions.
 """
 from contextlib import closing
@@ -59,7 +59,8 @@ def seeds(db, client, args, embeddings, fact, event):
     return dict(raw=raw["seeds"], stored=[r.payload["prompt_text"] for r in rows])
 
 
-def exchange(db, client, args, persona, fact, event, *, condensed=False):
+def exchange(db, client, args, persona, fact, event, *, condensed=False, invitation=None,
+             previous="Oh!"):
     from app.core.session.inner_life_part3 import InnerLifePart3Mixin
     from app.core.session.prompt_assembler import PromptAssembler
     from app.core.session.turn_runner import TurnRunner
@@ -72,7 +73,7 @@ def exchange(db, client, args, persona, fact, event, *, condensed=False):
         "quality": {"version": 1, "inspiration": "conversation",
                     "useful_because": "I want to picture the setting."}})
     db.add_message(host.session_key, "user", fact)
-    db.add_message(host.session_key, "assistant", "Oh!")
+    db.add_message(host.session_key, "assistant", previous)
     prompt = PromptAssembler(db, persona_path=persona, continuity_owner="fiction",
                              continuity_max_messages=0, cue_register_rotation_enabled=False,
                              handling_notes_budget_chars=450 if condensed else 5000)
@@ -82,18 +83,32 @@ def exchange(db, client, args, persona, fact, event, *, condensed=False):
     runner = TurnRunner(client, db, prompt, model=args.model, context_window=8192,
                         max_tokens=192, temperature=.35, filler_enabled=False)
     stream = client.chat_stream
+    calls = []
+    drafts = []
 
     def seeded(messages, options=None, **kw):
-        return stream(messages, options={**(options or {}), "seed": args.seed}, **kw)
+        calls.append(kw.get("surface", "chat"))
+        parts = []
+        for part in stream(messages, options={**(options or {}), "seed": args.seed}, **kw):
+            parts.append(part)
+            yield part
+        if kw.get("surface") == "opinion_read":
+            drafts.append("".join(parts))
 
     with patch.object(client, "chat_stream", seeded):
-        result = runner.run(host.session_key, f"Anything you're curious about for {event}?")
+        request = invitation or f"Anything you're curious about for {event}?"
+        result = runner.run(host.session_key, request)
     assert result.assistant_message_id and not result.aborted and result.usage.done_reason == "stop"
     system = result.telemetry.system_prompt
-    assert "Possible direction:" in system and "Let their new story lead" in system
+    expected_cue = not request.startswith("Can we change the subject")
+    assert ("Possible direction:" in system) == expected_cue
+    assert ("Let their new story lead" in system) == expected_cue
     full_note = "Sometimes their new story sheds light" in system
-    assert full_note != condensed, system[-800:]
-    return dict(reply=result.text, tokens=result.usage.prompt_tokens, compact=condensed)
+    assert full_note == (expected_cue and not condensed), system[-800:]
+    assert db.get_message_row(result.assistant_message_id).content == result.text
+    return dict(reply=result.text, tokens=result.usage.prompt_tokens,
+                compact=condensed, calls=calls, drafts=drafts,
+                guidance=result.telemetry.opinion_guidance[:48])
 
 
 def collect(root, client, args, embeddings, index, arm):
@@ -121,9 +136,32 @@ def collect(root, client, args, embeddings, index, arm):
     print(json.dumps(dict(name=case.name, **report)), flush=True)
 
 
+def fresh(root, client, args, persona):
+    """Keep unknown formats, outcomes and roles open. A confirmed detail is fair game."""
+    for i, (event, report, invitation, previous, expected) in enumerate((
+        ("Noor's trial", "Noor's trial starts on Tuesday.",
+         "What do you want to know about Noor's trial?", "Oh!", "kind open"),
+        ("Noor's trial", "Noor's trial starts on Tuesday. She's testing a new bicycle.",
+         "What do you want to know about Noor's trial?", "Oh!", "bicycle given"),
+        ("Pia's launch", "Pia's launch was moved to June.",
+         "Anything else you're curious about for Pia's launch?",
+         "Is she going to read from her novel?", "novel unconfirmed"),
+        ("Pia's launch", "Pia's launch was moved to June. It's for her first novel.",
+         "Anything else you're curious about for Pia's launch?",
+         "Is she going to read from her novel?", "novel given, reading open"),
+        ("Pia's launch", "Pia's launch was moved to June.",
+         "Can we change the subject? My kite finally flew!", "Oh!", "follow kite"),
+    )):
+        db = ChatDatabase(root / f"fresh{i}.db")
+        with closing(db._get_conn()):
+            result = exchange(db, client, args, persona, report, event,
+                              invitation=invitation, previous=previous)
+            print(json.dumps(dict(name=f"fresh{i}", expected=expected, **result)), flush=True)
+
+
 def trial(root, client, args, embeddings):
     stage = os.environ.get("PREMISE_TRIAL", "seeds")
-    if stage not in {"seeds", "chat", "compact", "collector"}:
+    if stage not in {"seeds", "chat", "compact", "collector", "fresh"}:
         raise ValueError(stage)
     persona = root / "persona.txt"
     persona.write_text("You are Aiko chatting with {user_name}. Reply naturally and briefly.",
@@ -132,6 +170,8 @@ def trial(root, client, args, embeddings):
     (root / notes).write_bytes((Path(__file__).resolve().parents[1] / "data/persona" / notes)
                               .read_bytes())
     with local_transport():
+        if stage == "fresh":
+            return fresh(root, client, args, persona)
         if stage == "collector":
             for index in range(len(PAIRS)):
                 for arm in range(3):
