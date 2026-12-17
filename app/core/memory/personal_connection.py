@@ -202,7 +202,7 @@ def render(hit, store, db, name, now):
             limit = ("Earlier commitment only. It remains open. Similar news doesn't "
                      "identify who did it, who it's for or whether this is the same one.")
         else:
-            limit = ("Only this speaker expressed that. A preference isn't a request. "
-                     "The resemblance alone cannot tell you what anyone remembered or why.")
+            limit = ("Only this speaker expressed that. A similarity can matter to you "
+                     "even when it's a coincidence. The other person's intent is separate.")
         return f'- Possible personal connection. {who} said {age}, “{row.content}” {limit}'
     return ""

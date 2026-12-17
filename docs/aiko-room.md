@@ -453,6 +453,9 @@ The candidate uses a short original statement from another session,
 checked against the speaker and source revision. It competes within the
 existing budget. Aiko decides whether the resemblance matters or is worth
 mentioning. No association, motive or promise outcome is saved by this step.
+For news that brings up a connection, she can express a present reaction
+without assuming a longstanding habit, a wait or the giver's intention.
+She can acknowledge a reason the person actually gives.
 
 The built-in kitchen keeps the original `kitchenette` ID and slug so
 existing locations, drink supplies, harvests and room links survive.

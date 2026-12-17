@@ -136,10 +136,11 @@ def _scope(question, concepts, messages, recalled):
                 return ("React briefly to the news itself. The earlier intention may matter "
                         "to you, but leave who did it and whether that promise was kept open "
                         "unless explicitly confirmed in the new message.")
-            return ("Give a short personal reaction to this news. You can let the earlier "
-                    "words inform what you like about it or leave them private. Keep each "
-                    "thought with its speaker. No visual observations, assumptions about what they "
-                    "remembered, claims of fulfilment or questions they already answered.")
+            return ("Give a brief personal reaction in the present tense. The earlier words "
+                    "are optional. You can simply enjoy one detail they mentioned. "
+                    "Skip scene-setting, physical observations, plans, habits, how long and "
+                    "backstory. Keep each thought with its speaker. Leave their reasons open "
+                    "unless they told you.")
     if (re.search(r"\bwhen (?:did you |you )(?:first )?(?:notice|discover|see|visit)\w*\b",
                   question, re.I) and "?" in question and messages
             and messages[0].get("role") == "system"

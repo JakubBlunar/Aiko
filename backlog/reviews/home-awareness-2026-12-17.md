@@ -138,3 +138,24 @@ of the general pencil gift left birds and boats available through normal
 retrieval without special emphasis. A topic change got no extra marker.
 Seed 127 spontaneously picked birds in both ties. On the specific gift,
 it overstated liking an activity as a habit the giver remembered.
+
+## Personal reactions to a resemblance
+
+With the same local setup, reactions (six situations) and fresh-reactions
+(four additional situations) supplied one original statement each at seeds
+71 and 127. All 20 turns included the expected source. An early instruction
+about thanking the giver sometimes elicited that very assumption. The
+revised guidance separates the speaker's interest from the giver's intent.
+In the pencil and clay pairs the replies left an unstated motive open.
+Both explicit clay explanations got an acknowledgement of remembering.
+Some replies simply welcomed the idea, others imagined something specific.
+
+**Open for observation.** The final rerun at 71 reproduced all selection
+results across paraphrase, fresh, competition and the original connect
+group. In the populated index the specific drawing gift still elicited
+credit for remembering without evidence. Aiko also sometimes speaks as
+if she can feel the clay, adds a reason for a changed layout, or uses
+generic language about the crane guide. Identical selection does not
+guarantee identical attribution across contexts. Test these separately
+before extending the reply guidance further. No reply is rewritten and
+these checks do not validate downstream memory collection.

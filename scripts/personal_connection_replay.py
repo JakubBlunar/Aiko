@@ -136,6 +136,38 @@ def competition(root, client, args, embedder):
                         assert all(w in system for w in wishes)
 
 
+def reactions(root, client, args, embedder):
+    birds = "I love drawing birds with colored pencils."
+    for label, earlier, news in (
+        ("gift", birds, "I made you a colored pencil kit for drawing birds!"),
+        ("intent", birds, "I remembered you love drawing birds with colored pencils, "
+         "so I made you this kit!"),
+        ("taste", "I like taking photographs of wild birds.",
+         "I brought you a camera for photographing wildlife."),
+        ("desire", "I love watching the stars through a telescope.",
+         "I got you a scope for observing the night sky."),
+        ("capability", "I want to save my voice as an audio file.",
+         "You can now record yourself speaking and export the sound."),
+        ("confirmed", "I prefer reading in silence.",
+         "I made you a quiet nook for books because I remembered you prefer silence."),
+    ):
+        assert check(root, client, args, embedder, label, earlier, news, True)
+
+
+def fresh_reactions(root, client, args, embedder):
+    pots = "I like making clay tea bowls."
+    for label, earlier, news in (
+        ("clay", pots, "I brought you some soft clay for making tea bowls."),
+        ("clay-reason", pots, "I brought you some soft clay because I remembered you "
+         "like making tea bowls."),
+        ("recording", "I want to edit audio clips without a mouse.",
+         "I added keyboard shortcuts for editing audio clips."),
+        ("guide", "I love watching migrating cranes.",
+         "I found a guide to watching migrating cranes."),
+    ):
+        assert check(root, client, args, embedder, label, earlier, news, True)
+
+
 def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
@@ -143,6 +175,10 @@ def trial(root, client, args, embedder):
     with local_transport():
         if group == "competition":
             return competition(root, client, args, embedder)
+        if group == "reactions":
+            return reactions(root, client, args, embedder)
+        if group == "fresh-reactions":
+            return fresh_reactions(root, client, args, embedder)
         if group == "measure":
             for case, words, question, expected in cases(PAIRS):
                 similarity = cosine(embedder.embed(words), embedder.embed(question))

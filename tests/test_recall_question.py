@@ -204,3 +204,25 @@ def test_earlier_favourite_and_trying_an_alternative():
     q = "I tried my favorite tea again."
     messages = [dict(role="user", content=q)]
     assert with_recall_scope(messages, q) is messages
+
+
+def test_connection_can_stay_private_and_does_not_change_transcript():
+    news = "I picked up some new drawing supplies."
+    context = "- Possible personal connection. Aiko (you) said a week ago, “I like sketching.”"
+    messages = [dict(role="system", content=context), dict(role="user", content=news)]
+    result = with_recall_scope(messages, news)
+    assert result[0] == messages[0] and messages[-1]["content"] == news
+    guidance = result[-1]["content"]
+    assert "optional" in guidance and "reasons open" in guidance
+    assert with_recall_scope(messages[1:], news) == messages[1:]
+
+
+def test_connection_does_not_override_question_or_commitment_scope():
+    marker = "- Possible personal connection."
+    question = "What did I say about my wrist? Is that usual for me?"
+    messages = [dict(role="system", content=marker), dict(role="user", content=question)]
+    assert "frequency" in with_recall_scope(messages, question)[-1]["content"]
+    news = "The folding stand is ready!"
+    messages = [dict(role="system", content=marker + " Earlier commitment only."),
+                dict(role="user", content=news)]
+    assert "promise" in with_recall_scope(messages, news)[-1]["content"]
