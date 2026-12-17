@@ -43,6 +43,7 @@ async def run():
             "bashful", "skeptical", "pout", "beam", "awestruck", "smirk", "relieved",
             "playful_wink", "side_eye", "oops", "all_ears", "sympathy",
             "aha", "little_shrug", "cheer_on",
+            "grateful", "gentle_no", "peace_sign", "pinky_promise",
         ]
         await send("pause", "on")
         await photo("casual")
@@ -75,6 +76,7 @@ async def run():
             "bashful", "skeptical", "pout", "beam", "awestruck", "smirk", "relieved",
             "playful_wink", "side_eye", "oops", "all_ears", "sympathy",
             "aha", "little_shrug", "cheer_on",
+            "grateful", "gentle_no", "peace_sign", "pinky_promise",
         ):
             assert value in options["motion"]
             await send("motion", value)
@@ -86,7 +88,10 @@ async def run():
                 assert f["face"]["Speak"] > 0.4 and f["face"]["Stars"] > 0.4
             if value == "playful_wink":
                 assert f["blink"] == [1, 0]
-            if value in ("aha", "little_shrug", "cheer_on"):
+            if value in (
+                "aha", "little_shrug", "cheer_on",
+                "grateful", "gentle_no", "peace_sign", "pinky_promise",
+            ):
                 assert f["handAccent"] > 0.95
             await photo("face-" + value)
             assert not (await send("step", 3))["frame"].get("facial")
@@ -204,7 +209,7 @@ async def run():
         await send("state", "listening")
         await page.screenshot(path=PRIVATE / "mobile.png")
         assert not lab.errors, lab.errors
-        print("Both renderers, 15 native reactions, legacy effects and all routes passed")
+        print("Both renderers, 19 native reactions, legacy effects and all routes passed")
         await page.goto(ORIGIN + "/?settings")
         await page.wait_for_function("!!window.animationLab")
         await send("covered", "on")

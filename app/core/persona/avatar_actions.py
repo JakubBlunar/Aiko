@@ -26,6 +26,10 @@ ACTIONS = {
     "aha": "light up with an idea and lift a finger",
     "little_shrug": "give a palms-up shrug when unsure",
     "cheer_on": "give a small fist pump in encouragement",
+    "grateful": "put a hand over your heart and bow in thanks",
+    "gentle_no": "gently shake your head and raise a palm to decline",
+    "peace_sign": "flash a playful V sign for a little victory",
+    "pinky_promise": "offer your little finger to seal a promise",
 }
 
 

@@ -67,6 +67,7 @@ async def run():
             "bashful", "skeptical", "pout", "beam", "awestruck", "smirk", "relieved",
             "playful_wink", "side_eye", "oops", "all_ears", "sympathy",
             "aha", "little_shrug", "cheer_on",
+            "grateful", "gentle_no", "peace_sign", "pinky_promise",
         ]
         await page.locator("summary").click()
         await page.get_by_text("Keep the original creator", exact=False).wait_for()

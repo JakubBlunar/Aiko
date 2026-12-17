@@ -2,7 +2,7 @@ import { Hands, SpeechMouth, readingBook, rubDuration, speechActive } from "./ac
 import { QuietMoments, stretchDuration, stretchPose } from "./quietMoments";
 import { Interactions } from "./interactions";
 import { SpeechGestures } from "./speechGestures";
-import { Expressions, applyExpression } from "./expressions";
+import { Expressions, applyExpression, reservesHands } from "./expressions";
 import {
   approach,
   clamp,
@@ -584,12 +584,7 @@ export class Director {
       !this.reach &&
       this.thinking < 0.12 &&
       this.waveWeight < 0.05;
-    const usesHands =
-      facial &&
-      (facial.point > 0 ||
-        facial.shrug > 0 ||
-        facial.cheer > 0 ||
-        ["aha", "little_shrug", "cheer_on"].includes(facial.name));
+    const usesHands = facial && reservesHands(facial);
     const gesture = this.gestures.sample(
       now,
       dt,

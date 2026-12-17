@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { facialCues, neutral } from "./catalogue";
 import { Director } from "./director";
-import { Expressions } from "./expressions";
+import { Expressions, handCues } from "./expressions";
 
 function rig() {
   const d = new Director(neutral, () => 0.5);
@@ -41,7 +41,7 @@ it("blends even repeated interruptions from the current pose without accumulatin
     clips.start(name, t);
     expect(clips.sample(t)).toEqual({ ...before, name });
   }
-  expect(clips.sample(6)).toBeUndefined();
+  expect(clips.sample(0.9 + facialCues.length * 0.12 + 4)).toBeUndefined();
 });
 
 it("lets the eyes come back first and keeps asymmetric poses separate from a wink", () => {
@@ -91,7 +91,7 @@ it("times the crooked wink independently and lets a deadpan glance turn into a s
   expect(smile.face.Smirk).toBeGreaterThan(1);
 });
 
-it.each(["aha", "little_shrug", "cheer_on"])(
+it.each(Object.values(handCues).map(({ cue }) => cue))(
   "gives %s priority over speech beats while respecting occupied hands",
   (name) => {
     const ctx = { ...neutral, speaking: true, amplitude: 0.39, speechText: "What do you think?" };
@@ -116,6 +116,22 @@ it.each(["aha", "little_shrug", "cheer_on"])(
     expect(still.facial?.weight).toBe(1);
   },
 );
+
+it("times the glance before the promise, the bow after contact and the wink with the V", () => {
+  const clips = new Expressions();
+  clips.start("pinky_promise", 0);
+  expect(clips.sample(0.7)!.y).toBeLessThan(-0.6);
+  expect(clips.sample(1.42)).toMatchObject({ promise: 1, beat: 1 });
+  expect(clips.sample(1.42)!.y).toBeCloseTo(0);
+  clips.start("grateful", 4);
+  expect(clips.sample(4.85)!.heart).toBe(1);
+  expect(clips.sample(5.4)).toMatchObject({ close: 1, lean: 8, pitch: 12, heart: 1 });
+  clips.start("peace_sign", 8);
+  expect(clips.sample(9)).toMatchObject({ peace: 1, wink: 1 });
+  clips.start("gentle_no", 12);
+  expect(clips.sample(12.56)!.turn).toBeGreaterThan(10);
+  expect(clips.sample(13)!.turn).toBeLessThan(-8);
+});
 
 it("avoids a second jaw owner or hand contact during a face cue", () => {
   const d = rig();

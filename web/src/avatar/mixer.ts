@@ -1,10 +1,21 @@
 import { coverWidth, coverRise } from "./book";
 import { rim, sipAngle } from "./teacup";
 import { ease, seats } from "./catalogue";
+import { handAccents, handCues, type HandAccent } from "./expressions";
 import type { Frame } from "./director";
 
 type Vec = number[] | Float32Array;
-type Grip = "fist" | "book" | "cup" | "smile" | "speech" | "point" | "cheer";
+type Grip =
+  | "fist"
+  | "book"
+  | "cup"
+  | "smile"
+  | "speech"
+  | "point"
+  | "cheer"
+  | "peace"
+  | "promise"
+  | "palm";
 type Joint = { index: number; pivot: number[]; chain: number[] };
 type Key = [string, number[]];
 type Loops = Record<string, Key[]>;
@@ -406,18 +417,27 @@ export class Mixer {
       const t = (sign * degrees * Math.PI) / 360;
       rotate(p, j[name + side], [...vec.map((v) => v * Math.sin(t)), Math.cos(t)]);
     };
-    const closed = grip === "fist" || grip === "point" || grip === "cheer";
+    const closed =
+      grip === "fist" ||
+      grip === "point" ||
+      grip === "cheer" ||
+      grip === "peace" ||
+      grip === "promise";
     // The knuckles form a sloping arc. Flex perpendicular to the palm's
     // length, not around the diagonal between the first and last knuckle.
     const hinge = unit(cross(axis, to)).map((v) => v * sign);
     for (const [k, finger] of ["Index", "Middle", "Ring", "Little"].entries()) {
-      if (closed) {
+      if (closed || grip === "palm") {
         const first = this.at(p, finger + "1" + side);
         const segment = subtract(this.at(p, finger + "2" + side), first);
         const spread = (Math.atan2(dot(segment, hinge), dot(segment, axis)) * 180) / Math.PI;
-        curl(finger + "1", to, spread + (k - 1.5) * 1.6);
-        if (grip === "point" && k === 0) {
-          curl("Index2", hinge, -5);
+        // Unfold just the selected fingers, keeping the others in the shared grip.
+        const vSign = grip === "peace" && k < 2;
+        const little = grip === "promise" && k === 3;
+        const fan = vSign ? (k === 0 ? 14 : -11) : little ? -15 : (k - 1.5) * 1.6;
+        curl(finger + "1", to, spread + fan);
+        if ((grip === "point" && k === 0) || vSign || little || grip === "palm") {
+          curl(finger + "2", hinge, little ? 3 : -5);
           continue;
         }
         // The bind fingers already flex slightly toward the tips.
@@ -437,7 +457,7 @@ export class Mixer {
               : [5, 0, -2];
       angles.forEach((a, i) => curl(finger + (i + 1), bendAxis, a));
     }
-    if (grip === "speech") {
+    if (grip === "speech" || grip === "palm") {
       curl("Thumb2", bendAxis, 9);
       return;
     }
@@ -451,6 +471,13 @@ export class Mixer {
       const base = this.at(p, "Thumb1" + side);
       const thumbTarget = (along: number, out: number, up: number) =>
         base.map((v, i) => v + along * hinge[i] + out * to[i] + up * axis[i]);
+      if (grip === "peace") {
+        // With two fingers raised the thumb reaches across to the ring finger.
+        this.aim(p, "Thumb1" + side, "Thumb2" + side, thumbTarget(0.012, 0.019, 0.01));
+        this.aim(p, "Thumb2" + side, "Thumb3" + side, thumbTarget(0.038, 0.055, 0.022));
+        curl("Thumb3", axis, 30);
+        return;
+      }
       this.aim(p, "Thumb1" + side, "Thumb2" + side, thumbTarget(0.003, 0.018, 0.006));
       this.aim(p, "Thumb2" + side, "Thumb3" + side, thumbTarget(0.012, 0.041, 0.015));
       curl("Thumb3", axis, 38);
@@ -510,7 +537,7 @@ export class Mixer {
     side: string,
     s: number,
     weight: number,
-    kind: NonNullable<Frame["gesture"]>["kind"] | "point" | "shrug" | "cheer",
+    kind: NonNullable<Frame["gesture"]>["kind"] | HandAccent,
     strength: number,
     accent: number,
   ) {
@@ -540,6 +567,21 @@ export class Mixer {
       axis = [-s * 0.21, -0.19, 1];
       palm = [-s, 0.58, 0];
       grip = "cheer";
+    } else if (kind === "peace") {
+      wrist = [s * 0.175, -0.212, 1.51 + 0.034 * beat];
+      axis = [-s * (0.18 + 0.13 * beat), -0.1, 1];
+      palm = [-s * 0.23, -1, 0];
+      grip = "peace";
+    } else if (kind === "promise") {
+      wrist = [s * (0.161 - 0.049 * beat), -0.263 - 0.113 * beat, 1.383 + 0.077 * beat];
+      axis = [-s * 0.2, -0.45, 1];
+      palm = [-s * 1.06, 1, 0];
+      grip = "promise";
+    } else if (kind === "decline") {
+      wrist = [s * (0.194 + 0.018 * beat), -0.26, 1.383];
+      axis = [s * (0.12 + 0.16 * beat), -0.25, 1];
+      palm = [-s * 0.17, -1, 0];
+      grip = "palm";
     } else if (kind === "offer") {
       wrist = [
         s * (0.244 + 0.04 * beat),
@@ -770,9 +812,11 @@ export class Mixer {
         this.gestureHand(p, side, s, lift[k], kind, strength, accent);
       }
       if (f.handAccent && f.facial) {
-        for (const kind of ["point", "shrug", "cheer"] as const) {
+        for (const kind of handAccents) {
+          const arm = handCues[kind].side;
+          if (arm && arm !== s) continue;
           const weight = f.handAccent * f.facial[kind];
-          if (weight > 0.0001 && (kind !== "point" || s === -1))
+          if (weight > 0.0001)
             this.gestureHand(p, side, s, weight, kind, 1, f.facial.beat);
         }
       }

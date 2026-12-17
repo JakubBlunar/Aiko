@@ -38,6 +38,10 @@ export const everydayCues = [
   "aha",
   "little_shrug",
   "cheer_on",
+  "grateful",
+  "gentle_no",
+  "peace_sign",
+  "pinky_promise",
 ] as const;
 export const facialCues = [
   "bashful",

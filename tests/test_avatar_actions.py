@@ -97,6 +97,7 @@ def test_inline_discovery_speech_stripping_and_dispatch_recheck(entry):
     "bashful", "skeptical", "pout", "beam", "awestruck", "smirk", "relieved",
     "playful_wink", "side_eye", "oops", "all_ears", "sympathy",
     "aha", "little_shrug", "cheer_on",
+    "grateful", "gentle_no", "peace_sign", "pinky_promise",
 ])
 def test_native_actions_require_a_current_offer(movement):
     host = AvatarMixin()
@@ -116,7 +117,7 @@ def test_native_actions_require_a_current_offer(movement):
 
 
 @pytest.mark.parametrize("mode", ["play", "switched", "2d", "stale", "blocked"])
-@pytest.mark.parametrize("movement", ["wave", "beam", "little_shrug"])
+@pytest.mark.parametrize("movement", ["wave", "beam", "little_shrug", "pinky_promise"])
 def test_real_live_policy_path_with_fake_model(mode, movement):
     frame = _frame()
     client = _FakePolicyClient({

@@ -3,6 +3,7 @@ import { gunzipSync } from "node:zlib";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { Director } from "./director";
+import { handCues } from "./expressions";
 import { neutral } from "./catalogue";
 import { rim } from "./teacup";
 import { Mixer, position } from "./mixer";
@@ -181,7 +182,7 @@ it("keeps the indicated finger extended and the wrists continuous across everyda
   const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
   const m = new Mixer(rig);
   for (const pose of ["stand", "sit", "sit_crossed"]) {
-    for (const cue of ["aha", "little_shrug", "cheer_on"]) {
+    for (const { cue } of Object.values(handCues)) {
       for (const interrupt of [false, true]) {
         const d = new Director(neutral, () => 0.5);
         d.sample(0, neutral);
@@ -191,7 +192,7 @@ it("keeps the indicated finger extended and the wrists continuous across everyda
         const prev = new Map<string, number[]>();
         let step = 0,
           where = "";
-        for (let i = 0; i <= 195; i++) {
+        for (let i = 0; i <= 225; i++) {
           const t = 7 + i / 60;
           if (interrupt && i === 65) d.cue({ name: "side_eye" }, t);
           const f = d.sample(t, neutral);
@@ -206,6 +207,18 @@ it("keeps the indicated finger extended and the wrists continuous across everyda
               expect(at("Index3.R")[2] - at("Middle3.R")[2]).toBeGreaterThan(0.045);
             if (cue === "little_shrug")
               expect(at("hand.L")[0] - at("hand.R")[0]).toBeGreaterThan(0.54);
+            if (cue === "peace_sign") {
+              expect(at("Index3.L")[2] - at("Ring3.L")[2]).toBeGreaterThan(0.035);
+              expect(at("Middle3.L")[2] - at("Ring3.L")[2]).toBeGreaterThan(0.035);
+              expect(at("Middle3.L")[0] - at("Index3.L")[0]).toBeGreaterThan(0.032);
+            }
+            if (cue === "pinky_promise") {
+              expect(at("Little3.L")[2] - at("Ring3.L")[2]).toBeGreaterThan(0.016);
+              expect(at("hand.L")[1]).toBeLessThan(at("chest")[1] - 0.23);
+            }
+            if (cue === "grateful") expect(Math.abs(at("Index3.R")[0])).toBeLessThan(0.09);
+            if (cue === "gentle_no")
+              expect(at("Little3.L")[2] - at("hand.L")[2]).toBeGreaterThan(0.08);
             if (cue === "cheer_on")
               expect(at("hand.L")[2] - at("forearm.L")[2]).toBeGreaterThan(0.1);
           }
@@ -229,7 +242,7 @@ it("keeps the indicated finger extended and the wrists continuous across everyda
       }
     }
   }
-}, 15000);
+}, 30000);
 
 it("counterbalances through both knees while preserving authored foot contact", () => {
   const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));

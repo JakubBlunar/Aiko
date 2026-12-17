@@ -18,7 +18,27 @@ const duration = {
   aha: 3.02,
   little_shrug: 2.91,
   cheer_on: 3.16,
+  grateful: 3.65,
+  gentle_no: 2.92,
+  peace_sign: 3.12,
+  pinky_promise: 3.52,
 };
+// Reserve the arms before the lift starts and through an interrupted release.
+export const handCues = {
+  point: { cue: "aha", side: -1 },
+  shrug: { cue: "little_shrug", side: 0 },
+  cheer: { cue: "cheer_on", side: 0 },
+  heart: { cue: "grateful", side: -1 },
+  decline: { cue: "gentle_no", side: 1 },
+  peace: { cue: "peace_sign", side: 1 },
+  promise: { cue: "pinky_promise", side: 1 },
+} as const satisfies Record<string, { cue: FacialCue; side: -1 | 0 | 1 }>;
+export type HandAccent = keyof typeof handCues;
+export const handAccents = Object.keys(handCues) as HandAccent[];
+export function reservesHands(p: Performance) {
+  return handAccents.some((k) => p.name === handCues[k].cue || p[k] > 0);
+}
+
 function pose(name: FacialCue, t: number) {
   const pulse = (a: number, b: number, c: number, d: number) =>
     ease((t - a) / (b - a)) * ease((d - t) / (d - c));
@@ -38,6 +58,10 @@ function pose(name: FacialCue, t: number) {
     point: 0,
     shrug: 0,
     cheer: 0,
+    heart: 0,
+    decline: 0,
+    peace: 0,
+    promise: 0,
     beat: 0,
     wink: 0,
     Sweat: 0,
@@ -232,6 +256,67 @@ function pose(name: FacialCue, t: number) {
       p.ears = [-10 * bounce, -10 * bounce];
       break;
     }
+    case "grateful": {
+      const bow = pulse(0.52, 1.24, 1.53, 2.45);
+      p.heart = pulse(0.04, 0.83, 2.38, 3.29);
+      p.brow = [-0.66, -0.58];
+      p.close = pulse(0.66, 0.96, 1.72, 2.09);
+      p.Arc = 0.67 * p.close;
+      p.pitch = 12 * bow;
+      p.lean = 8 * bow;
+      p.tilt = -4 * ease((t - 1.7) / 0.8);
+      p.y = -0.36 * bow + 0.28 * pulse(1.84, 2.13, 2.25, 2.64);
+      p.Smile = 0.68 + 0.48 * ease((t - 1.54) / 0.7);
+      p.Blush = 0.68;
+      p.ears = [12 * bow, 15 * bow];
+      break;
+    }
+    case "gentle_no": {
+      const shake =
+        pulse(0.18, 0.53, 0.58, 0.96) -
+        0.8 * pulse(0.58, 0.98, 1, 1.42) +
+        0.36 * pulse(1.04, 1.43, 1.49, 1.94);
+      p.decline = pulse(0.05, 0.78, 1.66, 2.55);
+      p.beat = shake;
+      p.turn = 12 * shake;
+      p.x = -0.35 * shake;
+      p.close = pulse(0.31, 0.58, 0.95, 1.27);
+      p.tilt = 5 * ease((t - 1.13) / 0.74);
+      p.brow = [-0.7, -0.58];
+      p.lift = [0.35, 0.05];
+      p.Smile = 0.32 + 0.46 * ease(t - 1.09);
+      p.ears = [8 + 5 * shake, 8 - 5 * shake];
+      break;
+    }
+    case "peace_sign": {
+      const pop = pulse(0.46, 0.85, 0.9, 1.36);
+      p.peace = pulse(0.03, 0.78, 1.97, 2.85);
+      p.beat = pop;
+      p.tilt = 8 * p.peace;
+      p.pitch = -4 * pop;
+      p.wink = pulse(0.64, 0.86, 1.32, 1.6);
+      p.Smile = 1.24;
+      p.Blush = 0.52;
+      p.lift = [-0.24 * p.wink, 0.58];
+      p.ears = [-14 * pop, -9 * trail];
+      break;
+    }
+    case "pinky_promise": {
+      const offer = pulse(0.72, 1.32, 2.05, 2.64);
+      p.promise = pulse(0.04, 0.86, 2.23, 3.18);
+      p.beat = offer;
+      const glance = pulse(0.28, 0.65, 0.78, 1.21);
+      p.x = 0.42 * glance;
+      p.y = -0.72 * glance;
+      p.pitch = 6 * glance + 5 * pulse(1.48, 1.77, 1.8, 2.15);
+      p.lean = 5 * offer;
+      p.tilt = -6 * offer;
+      p.Smile = 0.52 + 0.68 * offer;
+      p.brow = [-0.48, -0.28];
+      p.lift = [0.34, 0.63];
+      p.ears = [-6 * offer, 8 * offer];
+      break;
+    }
     case "relieved": {
       const release = pulse(0.2, 1.18, 1.6, 3);
       p.brow = [-0.76, -0.76];
@@ -282,7 +367,7 @@ export class Expressions {
     for (const k of Object.keys(p) as (keyof Shape)[]) {
       if (k === "ears" || k === "brow" || k === "lift" || k === "lid") {
         p[k] = p[k].map((v, i) => blend(v, previous?.[k][i]));
-      } else if (previous && (k === "point" || k === "shrug" || k === "cheer" || k === "beat")) {
+      } else if (previous && (k in handCues || k === "beat")) {
         p[k] = previous[k] * (1 - armFade) + p[k] * weight * armFade;
       } else p[k] = blend(p[k], previous?.[k]);
     }

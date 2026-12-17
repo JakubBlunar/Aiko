@@ -228,6 +228,17 @@ chin rest has the hands occupied. Reduced motion keeps the face alone.
 | `aha` | A quick blink and an index finger raised beside the face |
 | `little_shrug` | Shoulders rise as the palms turn up |
 | `cheer_on` | Two small fist pumps, the second softer |
+| `grateful` | A hand over the heart, a short bow, then a smile as she looks up |
+| `gentle_no` | One palm raised with a small head shake that settles into a tilt |
+| `peace_sign` | A V beside her cheek with a wink as the hand reaches its peak |
+| `pinky_promise` | A glance down at her little finger, a reach towards you and a nod |
+
+For a new expression with a hand pose, register the cue and side in
+[`handCues`](../../../web/src/avatar/expressions.ts). Use 1 for her left,
+-1 for her right and 0 for both. The director reserves the arms through
+the release, including a change to a face-only reaction. The mixer uses
+the same entries to solve each wrist and the rig tests sample all three
+seats with and without interruption.
 
 Try starting **Speech** while a hand is raised. Speech controls the jaw
 throughout. The speech gestures wait for the hands to settle. To check a
