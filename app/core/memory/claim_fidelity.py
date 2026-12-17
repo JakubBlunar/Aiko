@@ -79,6 +79,36 @@ def needs_artifact_source(content, testimony, *, cited, kind):
         comparison or _CREATION_CREDIT.search(testimony) or _OBJECT_REPORT.search(testimony)))
 
 
+def adds_reporter_role(content, user_name, testimony):
+    """Spot an active role added to a named third party's announcement."""
+    speaker = rf"(?:{re.escape(user_name)}|the user)"
+    relationship = re.match(
+        rf"{speaker}(?:['’]s| has a| is a) (?:close |best )?"
+        r"(?P<role>friend|colleague|coworker|neighbor|neighbour|partner|sibling)\b",
+        content, re.I)
+    if relationship and not re.search(rf"\b{relationship['role']}\b", testimony, re.I):
+        return True
+    # Compare the same action, even if the speaker separately says they'll be there.
+    plan = re.match(rf"{speaker} (?:will|plans to|intends to) ([\w-]+)\b", content, re.I)
+    if plan and plan[1].casefold() not in {"be", "have", "do"}:
+        action = rf"(?:['’]ll| will| plan[s]? to| intend[s]? to) {re.escape(plan[1])}\b"
+        if (re.search(rf"\b(?:she|he|they){action}", testimony, re.I)
+                and not re.search(rf"\b(?:I|we|{speaker}){action}", testimony, re.I)
+                and not re.search(r"\b(?:I|we) (?:will|am|are) too\b", testimony, re.I)):
+            return True
+    if not re.match(
+        rf"{speaker}(?:['’]s| (?:is|was|will|has|plans to|intends to|is planning to))? "
+        r"(?:attend(?:s|ed|ing)?|going to|went to|goes to|join(?:s|ed|ing)?|"
+        r"host(?:s|ed|ing)?|organiz(?:e[sd]?|ing)|participat(?:e[sd]?|ing) in)\b",
+        content, re.I,
+    ):
+        return False
+    return bool(re.search(r"\b(?!(?:It|That|There|Here|What|Who)['’]s )[A-Z][\w-]*['’]s \w+",
+                          testimony)
+                and not re.search(rf"\b(?:{speaker}|I|my|me|we|us|our|yes|yep|yeah)\b",
+                                  testimony, re.I))
+
+
 def unsupported_ownership_mixup(content, user_name, evidence, rows):
     """A claim that the speaker mixed up owners needs their own account of that mistake."""
     if not re.match(

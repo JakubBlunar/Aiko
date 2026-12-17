@@ -244,7 +244,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     if (admission.accepted and not pair
             and candidate.get("kind") in {"fact", "event", "preference", "self_tagged"}):
         from app.core.conversation.adjacent_news import bare_status_text
-        from app.core.memory.claim_fidelity import needs_artifact_source
+        from app.core.memory.claim_fidelity import adds_reporter_role, needs_artifact_source
         from app.core.memory.promise_evidence import source_clause
 
         receipts = admission.metadata["admission"]["evidence"]
@@ -252,6 +252,26 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
         statements = [source_clause(r["quote"], owners[r["message_id"]]) or r["quote"]
                       for r in receipts]
         testimony = " ".join(statements)
+        if receipts and adds_reporter_role(candidate["content"], user_name, testimony):
+            # A second citation can clarify the event without putting the reporter there.
+            # Re-admit only complete short reports, in conversation order. Never inherit
+            # the paraphrase's event clock, role annotations or supersession target.
+            sources = sorted({item["message_id"] for item in receipts})
+            reports = [owners[mid].strip() for mid in sources]
+            if (sum(map(len, reports)) > 350 or "?" in testimony
+                    or any(item["quote"].strip() != owners[item["message_id"]].strip()
+                           for item in receipts)):
+                return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
+                                                 {"claim_fidelity_refusal": "reporter_role"})
+            words = "” “".join(reports)
+            literal = dict(content=f'{user_name} said, “{words}”', kind="event",
+                           salience=candidate.get("salience", .5), temporal_type="past_event",
+                           basis="reported", evidence=receipts)
+            return literal, admit_memory(
+                literal, rows, session_key=session_key, writer=writer,
+                proposal_message_id=proposal_message_id, context_rows=context_rows,
+                lookup_turn=lookup_turn,
+            )
         if not receipts and writer == "inline":
             # A legacy tag may be checked against the current report, but cannot
             # borrow its words as a receipt for a claim the model did not cite.

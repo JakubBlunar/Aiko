@@ -814,3 +814,26 @@ and once suggested a clock time for an interview with only a weekday.
 DeepSeek also assumed a prior recording. Keep conversational wording
 open. These trials establish cleaner inputs, not reliable restraint
 in the generated answer.
+
+
+### When Aiko's own question introduces a guess
+
+`PREMISE_TRIAL=collector` puts a speculative question in fictional
+history, then runs the user's answer through TurnRunner and the ordinary
+collector with the inline notebook off. It records proposals and decisions
+and checks the saved rows again after reopening each temporary store.
+In the first six Qwen histories the collector put Mira at a bakery opening
+based only on two correct citations about the event. Further controls
+showed an invented friendship and a performer's action assigned to an
+attendee.
+
+At seed 71, local Qwen 3.5 9B and DeepSeek V4 Pro 9B Q6K each ran
+nine histories with three events and three answers per event. None of
+the 12 reports without attendance stored Mira as attending. All six
+explicit attendance reports retained that role. The six replies without
+a known subtype left singing, a job and a gallery unconfirmed in storage.
+DeepSeek retained uncertainty about the job. Qwen once added "in person"
+and in one short report kept only the bakery clarification without its
+antecedent. Some replies themselves still elaborated on an unsupported
+premise. These results address source roles and leave event timing,
+self-contained wording and ordinary-use quality for further review.

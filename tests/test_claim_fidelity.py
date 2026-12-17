@@ -294,3 +294,55 @@ def test_action_echo_cannot_import_the_questioners_motive(writer, context_only):
         full = dict(candidate, kind="fact", content=reply.content,
                     evidence=[{"message_id": 2, "quote": reply.content}])
         assert admit_memory(full, rows, **kw).accepted
+
+
+@pytest.mark.parametrize("writer", ["inline", "extractor"])
+def test_a_report_can_gain_detail_without_the_speaker_joining_in(writer):
+    def row(mid, line):
+        return SimpleNamespace(id=mid, role="user", session_id="s", content=line,
+                               created_at="2026-10-01T12:00:00+00:00")
+
+    first = row(1, "Noel's recital is on Friday.")
+    detail = row(3, "It's a guitar recital.")
+    rows = [first, detail]
+
+    def admit_claim(text, *sources):
+        claim = {"kind": "event", "content": text, "temporal_type": "future_plan",
+                 "evidence": [{"message_id": r.id, "quote": r.content} for r in sources]}
+        return admit_source_note(claim, rows, session_key="s", writer=writer, user_name="Mira")
+
+    note, checked = admit_claim("Mira is attending Noel's guitar recital.", detail, first)
+    assert checked.accepted
+    assert note["content"] == 'Mira said, “Noel\'s recital is on Friday.” “It\'s a guitar recital.”'
+    assert checked.metadata["admission"]["source_message_ids"] == [1, 3]
+    assert note["temporal_type"] == "past_event"
+    assert "hosting" not in admit_claim("Mira is hosting Noel's recital.", first)[0]["content"]
+    assert "friend" not in admit_claim("Mira's friend Noel has a recital.", first)[0]["content"]
+    for valid in ("Mira mentioned Noel's recital.", "Noel's guitar recital is on Friday."):
+        assert admit_claim(valid, first, detail)[0]["content"] == valid
+    detail.content = "I'm joining him."
+    joined = "Mira is joining Noel's recital."
+    note, checked = admit_claim(joined, first, detail)
+    assert checked.accepted and note["content"] == joined
+    detail.content = "He'll play guitar. I'll be there too."
+    wrong = "Mira plans to play guitar."
+    note, checked = admit_claim(wrong, detail)
+    assert checked.accepted and note["content"] != wrong
+    detail.content = "He'll play guitar. I'll play guitar too."
+    assert admit_claim(wrong, detail)[0]["content"] == wrong
+    detail.content = "My friend Noel will play guitar."
+    friend = "Mira's friend Noel will play guitar."
+    assert admit_claim(friend, detail)[0]["content"] == friend
+
+
+def test_an_attendance_guess_cannot_promote_a_cropped_announcement():
+    row = SimpleNamespace(id=1, role="user", session_id="s",
+                          content="Pat's talk was moved to Friday. I'll miss it.",
+                          created_at="2026-10-01T12:00:00+00:00")
+    claim = {"kind": "event", "temporal_type": "future_plan",
+             "content": "Lee will attend Pat's talk on Friday.",
+             "evidence": [{"message_id": 1, "quote": "Pat's talk was moved to Friday."}]}
+    _, checked = admit_source_note(claim, [row], session_key="s", writer="extractor",
+                                   user_name="Lee")
+    assert not checked.accepted
+    assert checked.metadata["claim_fidelity_refusal"] == "reporter_role"

@@ -71,6 +71,18 @@ Focused hypothesis checks: 164 tests and 3 subtests passed, plus 31 receipt,
 longitudinal and recall regressions. Lint passed. These deterministic checks do
 not validate the model's semantic judgement of an answer.
 
+## Reporting another person's plans
+
+The collector and inline notebook compare a proposed role with the
+speaker's citations. A report can gain detail across turns without
+establishing attendance, a personal relationship or who plans to
+perform an action. For recognizable English conflicts the writer can
+keep complete, short statements in source order as an attributed report.
+It checks that wording through ordinary admission again. Partial quotes
+and long reports with the same conflict are declined. Earlier records
+are unchanged. These checks cover specific wording and do not verify
+every inference about an event.
+
 ## Personal impressions and imagery
 
 For a self note with an explicit mental picture, comparison or impression,

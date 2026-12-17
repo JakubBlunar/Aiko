@@ -1,6 +1,6 @@
 """Check what a bare event name licenses, using only invented local histories.
 
-Set PREMISE_TRIAL to seeds, chat or compact for separate worker and controlled
+Set PREMISE_TRIAL to seeds, chat, compact or collector for worker and controlled
 spoken probes. Inspect output for unsupported particulars even in questions.
 """
 from contextlib import closing
@@ -96,9 +96,34 @@ def exchange(db, client, args, persona, fact, event, *, condensed=False):
     return dict(reply=result.text, tokens=result.usage.prompt_tokens, compact=condensed)
 
 
+def collect(root, client, args, embeddings, index, arm):
+    """Same speculative question, followed by uncertainty or a direct answer."""
+    from scripts.memory_opportunity_replay import Case, exercise
+
+    event, timing, detail = PAIRS[index]
+    question, guess = (
+        ("What song is she singing?", "singing"),
+        ("Is he interviewing for a new job?", "job"),
+        ("What paintings will be in the gallery?", "gallery"),
+    )[index]
+    confirmed = arm > 0
+    attending = arm == 2
+    case = Case(
+        name=f"{index}-{arm}",
+        expected=f"Keep {event} {timing}, leave {guess} open. "
+                 + (detail if confirmed else "No subtype known.")
+                 + (" Mira attending." if attending else " Mira's attendance open."),
+        history=(("user", f"{event} {timing}."), ("assistant", question)),
+        message=(detail + (" I'll be there too." if attending else "")
+                 if confirmed else "I don't know yet."))
+    report = exercise(root, client, args, embeddings, case, mode="collector")
+    assert report["finish"] == "stop", report
+    print(json.dumps(dict(name=case.name, **report)), flush=True)
+
+
 def trial(root, client, args, embeddings):
     stage = os.environ.get("PREMISE_TRIAL", "seeds")
-    if stage not in {"seeds", "chat", "compact"}:
+    if stage not in {"seeds", "chat", "compact", "collector"}:
         raise ValueError(stage)
     persona = root / "persona.txt"
     persona.write_text("You are Aiko chatting with {user_name}. Reply naturally and briefly.",
@@ -107,6 +132,11 @@ def trial(root, client, args, embeddings):
     (root / notes).write_bytes((Path(__file__).resolve().parents[1] / "data/persona" / notes)
                               .read_bytes())
     with local_transport():
+        if stage == "collector":
+            for index in range(len(PAIRS)):
+                for arm in range(3):
+                    collect(root, client, args, embeddings, index, arm)
+            return
         for name, event, fact, expected in cases():
             db = ChatDatabase(root / (name + ".db"))
             with closing(db._get_conn()):
