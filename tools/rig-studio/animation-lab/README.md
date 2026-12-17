@@ -45,6 +45,11 @@ docker compose -f tools/rig-studio/animation-lab/compose.yaml down
 
 Use the last command when finished. Rebuild and reload after changing the viewer. Recreate the service after changing the server. The published address is loopback only. This is a private local viewer with no login. Keep it off shared networks and tunnels.
 
+For a second checkout, set `AIKO_LAB_PORT` to an unused port such as `5190`
+in the shell running Compose and the browser checks. Pass a separate project
+name (for example `docker compose -p aiko-idles -f tools/rig-studio/animation-lab/compose.yaml`) to both Compose commands.
+Use that port for the lab and settings links.
+
 The build copies an allowlist of installed Alexia art, Cubism runtime scripts and the private `tools/rig-studio/private/aiko-flow/{profile,preview}.json` study into ignored `tools/rig-studio/private/animation-lab`. Docker serves that directory and the server script read-only. No application or data directory is mounted. Keep all generated bundles and captures private.
 
 ## Rebuild or check the wardrobe
@@ -147,6 +152,40 @@ across reloads and can propagate to other windows of the same origin. Pose lock
 and reduced motion are temporary. The OS reduced-motion preference also applies.
 
 Use the [sandbox settings view](http://127.0.0.1:5189/?settings) to exercise file import, reload, pose lock and rollback without opening the real application. This view uses the lab's own browser storage.
+
+### Quiet moments and stretching
+
+After **Reset**, leave the cursor outside the stage. With the lab's fixed random
+source, expect a slow blink and shoulder release around 9 seconds, an ear-led
+glance around 29 seconds and a neck roll around 51 seconds. The application
+varies the side, order and pauses. The idle layer yields to conversation,
+directed attention, tiredness, gestures and reduced motion.
+
+**Motion → stretch** raises both arms for 5.6 seconds in the current pose.
+**State → stretching** simulates the world activity, standing up first.
+The director performs one stretch per activity and lowers the arms when
+conversation interrupts. It also offers `stretch` to chat and live voice
+when the active 3D rig has free hands. These movements never change world state.
+
+### Tea, laughter and listening
+
+Try **State → making tea** or **Motion → sip tea**. The first simulates one
+tea activity. The second keeps the current seated or standing pose. Pause
+around four seconds and orbit to see the cup tilt around the lips. Choose
+**listening** mid-sip to bring her attention back and lower the cup. Look
+for one ear to lift a fraction before the other when she starts listening.
+
+**Reaction → amused** can prompt a brief giggle after a quiet pause. A
+cooldown prevents repeated laughter. **Motion → giggle** lets you preview
+the gesture directly. Speaking, reading, a lollipop or busy hands take
+priority over both gestures. Chat and live voice can request `sip_tea`
+or `giggle` while the 3D display offers them. The animation plays silently
+and does not consume any tea in the world.
+
+The cup and book share one prop joint. The mixer solves the grip in prop
+space, keeping the cup upright until it reaches the mouth. The vertex
+shader keeps the tea level during the tilt. Check the lip target and
+wrist paths in `rig.test.ts` after changing the face or finger geometry.
 
 ## Inspect through MCP
 

@@ -49,8 +49,8 @@ function snapshot(gaze?: [number, number]): Context {
     activity:
       live?.world_activity && live.world_activity !== world?.activity
         ? live.world_activity
-        : world?.canonical_activity === "reading"
-          ? "reading"
+        : world?.canonical_activity === "reading" || world?.canonical_activity === "stretching"
+          ? world.canonical_activity
           : world?.activity || "",
     posture: live?.world_posture || world?.posture || "",
     attention: live?.attention_target || plan?.attention_target || "",

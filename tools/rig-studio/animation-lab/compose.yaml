@@ -6,8 +6,10 @@ services:
     volumes:
       - ../private/animation-lab:/sandbox/site:ro
       - ./server.mjs:/sandbox/server.mjs:ro
+    environment:
+      AIKO_LAB_PORT: "${AIKO_LAB_PORT:-5189}"
     ports:
-      - "127.0.0.1:5189:8080"
+      - "127.0.0.1:${AIKO_LAB_PORT:-5189}:8080"
     read_only: true
     user: node
     cap_drop: [ALL]

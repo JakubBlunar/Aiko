@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { createReadStream, statSync } from "node:fs";
 import { extname } from "node:path";
 
+const host = "127.0.0.1:" + Number(process.env.AIKO_LAB_PORT || 5189);
 const types = {
   ".html": "text/html",
   ".css": "text/css",
@@ -13,7 +14,7 @@ createServer((req, res) => {
   const path = req.url.split("?")[0];
   const name = path === "/" ? "index.html" : path.slice(1);
   if (
-    !/^127\.0\.0\.1:5189$/.test(req.headers.host) ||
+    req.headers.host !== host ||
     req.method !== "GET" ||
     !/^(?:avatar\/(?:Alexia\.8192\/)?[\w.-]+|index\.html|lab\.(?:js|css)|live2d(?:cubismcore)?\.min\.js|(?:preview|profile)\.json)$/.test(
       name,

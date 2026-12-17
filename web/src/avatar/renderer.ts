@@ -1,4 +1,5 @@
 import { makeBook } from "./book";
+import { makeCup, makeSteam, sipAngle } from "./teacup";
 import { Mixer, decode, bytes, type Rig } from "./mixer";
 import type { Frame } from "./director";
 import { ease } from "./catalogue";
@@ -117,7 +118,11 @@ void main(){
  float inv=inversesqrt(max(dot(realQ,realQ),1.e-9));
  realQ*=inv;dualQ*=inv;
  vec3 offset=2.*(realQ.w*dualQ.xyz-dualQ.w*realQ.xyz+cross(realQ.xyz,dualQ.xyz));
- vec4 q=vec4(rotateQ(realQ,p)+offset,1.);
+ bool steam=stage.x==-2.;
+ vec3 point=steam?vec3(0.,0.,.056):p;
+ // Only the tea surface has the liquid flag. Counter the vessel tilt.
+ if(stage.x<0. && normal.x>0.)point.z+=stage.y*p.y;
+ vec4 q=vec4(rotateQ(realQ,point)+offset,1.);
  vec3 n=rotateQ(realQ,normal);
  for(int i=0;i<2;++i){
    vec4 armIds=arms[i], elbowPivot=elbows[i];
@@ -154,8 +159,9 @@ void main(){
  q.xy=orbit*q.xy;
  mat2 incline=mat2(pitch.x,pitch.y,-pitch.y,pitch.x);
  q.yz=incline*(q.yz-vec2(pitch.z,view.y))+vec2(0.,view.y);
+ if(steam)q.xz+=p.xz;
  gl_Position=vec4((q.xz-view.xy)*view.zw,q.y,1.);
- shadeAmount=shade;st=uv; N=n;N.xy=orbit*N.xy;N.yz=incline*N.yz;height=q.z;
+ shadeAmount=shade;st=steam?p.xz:uv; N=n;N.xy=orbit*N.xy;N.yz=incline*N.yz;height=q.z;
 }`,
   );
   shader(
@@ -178,9 +184,22 @@ float reflection(vec2 p,vec2 center,float radius){
 }
 void main(){
  if(stage.x>0. && stage.w<1. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>stage.w)discard;
+ if(mode==9){
+   float t=stage.y,h=st.y/.134;
+   float veil=smoothstep(.0,.13,h)*(1.-smoothstep(.24,1.,h));
+   float fog=0.;
+   for(int i=0;i<2;++i){
+     float s=i==0?-1.:1.;
+     float phase=8.*h-3.1*t+2.6*s;
+     float x=s*.014+(.004+.008*h)*sin(phase)+.013*h*sin(t*1.4);
+     float width=.004+.009*h;
+     float d=(st.x-x)/width;
+     fog+=exp(-d*d)*(.67+.33*cos(phase*.56));
+   }
+   outColor=vec4(1.,.962,.89,.34*alpha*veil*fog);return;
+ }
  if(mode==8){
-   if(alpha<1. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>alpha)discard;
-   outColor=vec4(st,shadeAmount,1.);return;
+   outColor=vec4(st,shadeAmount,alpha);return;
  }
  if(mode==6||mode==7){
    vec4 pigment=texture(img,st);
@@ -302,6 +321,10 @@ void main(){
   }
   const book = makeBook(data.bones.length + 1);
   const pages = geometry(book.vertices, book.indices);
+  const cup = makeCup(data.bones.length + 1);
+  const porcelain = geometry(cup.vertices, cup.indices);
+  const plume = makeSteam(data.bones.length + 1);
+  const steam = geometry(plume.vertices, plume.indices);
   const meshes = await Promise.all(data.meshes.map(upload));
   signal.throwIfAborted();
   if (gl.isContextLost() || gl.getError()) fail("Failed to load the 3D assets");
@@ -358,17 +381,23 @@ void main(){
         f.standing *
         (1 - f.fold) *
         (i === 1 ? 1 - f.waveBlend : 1);
-      gl.uniform4f(location, pivot[0], pivot[1], pivot[2], Math.max(hip, f.book, f.rub[i]));
+      gl.uniform4f(
+        location,
+        pivot[0],
+        pivot[1],
+        pivot[2],
+        Math.max(
+          hip,
+          f.book,
+          f.rub[i],
+          f.stretch[i],
+          f.interaction.cup,
+          i === 1 ? f.interaction.giggle : 0,
+        ),
+      );
     });
     gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    if (f.book > 0.68) {
-      gl.bindVertexArray(pages.vao);
-      gl.uniform4f(u.stage, 0, 0, 0, 1);
-      gl.uniform1i(u.mode, 8);
-      gl.uniform1f(u.alpha, ease((f.book - 0.68) / 0.31));
-      gl.drawElements(gl.TRIANGLES, pages.count, gl.UNSIGNED_SHORT, 0);
-    }
     for (const m of meshes) {
       if (m.propKey && !(face[m.propKey] >= 0.5)) continue;
       const eyeSide = m.name.includes(".L") ? 0 : 1;
@@ -478,6 +507,34 @@ void main(){
           gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, offset);
         });
       } else gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+    }
+    // Fade only the visible surface. Resolve depth first during a fade so the
+    // inside of the cup and the book's pages don't show through their covers.
+    const { cup, sip, tip } = f.interaction;
+    const opacity = cup ? ease((cup - 0.785) / 0.2) : ease((f.book - 0.68) / 0.31);
+    if (opacity) {
+      const held = cup ? porcelain : pages;
+      gl.depthMask(true);
+      gl.bindVertexArray(held.vao);
+      gl.uniform4f(u.stage, cup ? -1 : 0, Math.tan(sipAngle * tip), 0, 1);
+      gl.uniform1i(u.mode, 8);
+      gl.uniform1f(u.alpha, opacity);
+      if (opacity < 1) {
+        gl.colorMask(false, false, false, false);
+        gl.drawElements(gl.TRIANGLES, held.count, gl.UNSIGNED_SHORT, 0);
+        gl.colorMask(true, true, true, true);
+        gl.depthFunc(gl.EQUAL);
+      }
+      gl.drawElements(gl.TRIANGLES, held.count, gl.UNSIGNED_SHORT, 0);
+      if (opacity < 1) gl.depthFunc(gl.LESS);
+    }
+    if (cup > 0.85 && sip < 0.9) {
+      gl.depthMask(false);
+      gl.bindVertexArray(steam.vao);
+      gl.uniform4f(u.stage, -2, f.armTime % 4096, 0, 1);
+      gl.uniform1i(u.mode, 9);
+      gl.uniform1f(u.alpha, ease((cup - 0.85) / 0.15) * ease((0.9 - sip) / 0.7));
+      gl.drawElements(gl.TRIANGLES, steam.count, gl.UNSIGNED_SHORT, 0);
     }
   }
   return draw;

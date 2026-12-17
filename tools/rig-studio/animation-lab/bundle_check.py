@@ -63,7 +63,7 @@ async def run():
         assert requested == [bundled_avatar.REVISION]
         assert await page.get_by_role("button", name="Live2D", exact=True).is_disabled()
         assert (await lab.status())["available"] == [
-            "wave", "rub_eyes", "hold_book", "sit", "sit_crossed",
+            "wave", "rub_eyes", "hold_book", "stretch", "sip_tea", "giggle", "sit", "sit_crossed",
         ]
         await page.locator("summary").click()
         await page.get_by_text("Keep the original creator", exact=False).wait_for()

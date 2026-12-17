@@ -43,7 +43,18 @@ const options = {
   overlay: overlays,
   expression: ["neutral", ...Object.keys(legacyExpressions)],
   reaction: ["neutral", ...Object.keys(profile.reaction_affect_targets ?? {})],
-  state: ["awake", "listening", "thinking", "typing", "reading", "tired", "sleep", "talk"],
+  state: [
+    "awake",
+    "listening",
+    "thinking",
+    "typing",
+    "reading",
+    "stretching",
+    "making_tea",
+    "tired",
+    "sleep",
+    "talk",
+  ],
   backchannel: Object.keys(hints),
   touch: Object.keys(touches),
   outfit: ["day", "pajamas", "pajamas_hooded"],
@@ -189,14 +200,21 @@ function command(kind: string, value: string) {
       ttsState: value === "talk" ? "speaking" : "idle",
       audioAmplitude: value === "talk" ? 0.6 : 0,
       liveEmbodiment:
-        value === "reading"
+        value === "stretching" || value === "making_tea"
           ? {
-              world_activity: "reading",
-              world_posture: "sitting",
-              attention_target: "book",
+              world_activity: value,
+              world_posture: "standing",
+              attention_target: "",
               plan: null,
             }
-          : null,
+          : value === "reading"
+            ? {
+                world_activity: "reading",
+                world_posture: "sitting",
+                attention_target: "book",
+                plan: null,
+              }
+            : null,
     });
   if (kind === "accessory") {
     const next = { ...s.avatar?.settings.accessory_state };
@@ -270,7 +288,7 @@ function Lab() {
                   ? [
                       frame?.current,
                       frame?.route ? "moving" : frame?.idle,
-                      frame?.motion || frame?.arm || frame?.expression,
+                      frame?.motion || frame?.arm || frame?.moment.name || frame?.expression,
                       ...(frame?.active ?? []),
                     ]
                       .filter(Boolean)

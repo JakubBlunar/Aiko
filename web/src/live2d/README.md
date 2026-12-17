@@ -116,8 +116,13 @@ availability before dispatch. The existing motion envelope uses group `native` f
 requests. The 2D channel ignores unknown groups and the 3D director checks its own state.
 No browser-supplied descriptions enter the prompt.
 
-The native `rub_eyes` and `hold_book` gestures reserve both arms. Quiet tiredness
-and world reading can also drive them without a model command. See the
+The native `rub_eyes`, `hold_book` and `stretch` gestures reserve both arms.
+Quiet tiredness, reading and stretching in the world can also drive them
+without a model command. A separate [idle layer](../avatar/quietMoments.ts)
+handles short ear-led glances, slow blinks and neck rolls. The 3D
+[interaction controller](../avatar/interactions.ts) reacts to listening,
+tea activities and amusement. It releases the cup or the laughter gesture
+when speech or listening takes priority. See the
 [motion lab](../../../tools/rig-studio/animation-lab/README.md#speech-and-hand-gestures)
 for speech buffering, hand targets and the paused page scan.
 

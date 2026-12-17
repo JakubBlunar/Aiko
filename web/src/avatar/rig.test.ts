@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { Director } from "./director";
 import { neutral } from "./catalogue";
+import { rim } from "./teacup";
 import { Mixer, position } from "./mixer";
 import { validate, type Bundle } from "./renderer";
 
@@ -36,6 +37,9 @@ it("maintains arm lengths in the installed rig through transitions and IK", () =
   let start = 0;
   for (const [name, duration] of [
     ["wave", 5],
+    ["stretch", 6],
+    ["sip_tea", 8],
+    ["giggle", 3],
     ["rub_eyes", 4],
     ["sit", 3],
     ["rest_chin", 5],
@@ -53,6 +57,60 @@ it("maintains arm lengths in the installed rig through transitions and IK", () =
   }
   console.log("Maximum arm segment error (mm)", maxError * 1000);
   expect(maxError).toBeLessThan(0.004);
+}, 20000);
+
+it("keeps the cup's rim and both hands attached while sipping in all poses", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const m = new Mixer(rig);
+  const gap = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
+  for (const pose of ["stand", "sit", "sit_crossed"]) {
+    const d = new Director(neutral, () => 0.5);
+    d.sample(0, neutral);
+    if (pose !== "stand") d.cue({ name: pose }, 0);
+    d.sample(8, neutral);
+    const previous = new Map<string, number[]>();
+    let maxStep = 0,
+      where = "";
+    for (const [name, start, count] of [
+      ["sip_tea", 8, 460],
+      ["giggle", 16, 180],
+    ] as const) {
+      expect(d.cue({ name }, start)).toBe(true);
+      for (let i = 0; i <= count; i++) {
+        const f = d.sample(start + i / 60, neutral);
+        const { palette: p } = m.evaluate(f);
+        const bone = (id: string) =>
+          p.subarray(8 * rig.joints[id].index, 8 * rig.joints[id].index + 8);
+        const at = (id: string) => position(bone(id), rig.joints[id].pivot);
+        const cup = p.slice(-8);
+        if (f.interaction.sip === 1)
+          expect(gap(position(cup, rim), position(bone("head"), [0, -0.108, 1.626]))).toBeLessThan(
+            0.001,
+          );
+        for (const s of [-1, 1]) {
+          const side = s === 1 ? ".L" : ".R";
+          if (f.interaction.cup === 1) {
+            expect(gap(at("hand" + side), position(cup, [s * 0.088, 0.046, -0.034]))).toBeLessThan(
+              0.003,
+            );
+          }
+          for (const k of ["hand", "forearm", "Index3", "Middle3", "Thumb3"]) {
+            const id = k + side,
+              v = at(id);
+            if (i && previous.has(id)) {
+              const step = gap(v, previous.get(id)!);
+              if (step > maxStep) {
+                maxStep = step;
+                where = name + " " + id + " " + i;
+              }
+            }
+            previous.set(id, v);
+          }
+        }
+      }
+    }
+    expect(maxStep, pose + " " + where).toBeLessThan(0.06);
+  }
 }, 20000);
 
 it("counterbalances through both knees while preserving authored foot contact", () => {
@@ -189,4 +247,48 @@ it("keeps the knuckles near the eyelids and fingers outside the printed covers",
     }
   }
   expect(maxJump).toBeLessThan(0.06);
+}, 20000);
+
+it("reaches above both ears without flipping the wrists during a stretch", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const m = new Mixer(rig);
+  for (const pose of ["stand", "sit", "sit_crossed"]) {
+    const d = new Director(neutral, () => 0.5);
+    d.sample(0, neutral);
+    if (pose !== "stand") d.cue({ name: pose }, 0);
+    d.sample(8, neutral);
+    expect(d.cue({ name: "stretch" }, 8)).toBe(true);
+    const prev = new Map<string, number[]>();
+    let maxJump = 0,
+      where = "";
+    for (let i = 0; i <= 342; i++) {
+      const f = d.sample(8 + i / 60, neutral);
+      const { palette: p } = m.evaluate(f);
+      for (const s of [".L", ".R"]) {
+        for (const name of ["forearm", "hand", "Index3", "Little3", "Thumb3"]) {
+          const id = name + s,
+            j = rig.joints[id];
+          const v = position(p.subarray(j.index * 8, j.index * 8 + 8), j.pivot);
+          const old = prev.get(id);
+          if (old) {
+            const step = Math.hypot(...v.map((x, k) => x - old[k]));
+            if (step > maxJump) {
+              maxJump = step;
+              where = id + " " + i;
+            }
+          }
+          prev.set(id, v);
+          if (name === "hand" && i === 130) {
+            const shoulder = rig.joints["upper_arm" + s];
+            const origin = position(
+              p.subarray(8 * shoulder.index, 8 * shoulder.index + 8),
+              shoulder.pivot,
+            );
+            expect(v[2] - origin[2]).toBeGreaterThan(0.25);
+          }
+        }
+      }
+    }
+    expect(maxJump, pose + " " + where).toBeLessThan(0.06);
+  }
 }, 20000);
