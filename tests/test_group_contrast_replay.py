@@ -36,10 +36,7 @@ def test_extractor_attribution_is_not_reported_speech(history, text, condition, 
 
     db, store = history
     saved = collect(history, text, kind="preference", content="Mira likes short answers.")
-    if activity == "troubleshooting":
-        assert saved.content == f"Mira said, “{text}”"
-    else:
-        assert saved.content == f"The user said: {text}"
+    assert saved.content == f"Mira said, “{text}”"
     assert reported_preference_current(saved, store, db, "fiction")
     assert not reported_preference_current(saved, store, db, "other")
     assert literal_request(saved)[0] == text

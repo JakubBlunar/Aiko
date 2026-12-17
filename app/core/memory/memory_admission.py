@@ -366,7 +366,10 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             citations.append({"message_id": row.id, "quote": match[0]})
     if not clauses:
         return candidate, admission
-    if reason in {"artifact_account", "lost_first", "reported_correction", "borrowed_reason"}:
+    named_report = (reason == "lost_condition" and candidate.get("kind") != "self"
+                    and user_name != "the user")
+    if named_report or reason in {
+            "artifact_account", "lost_first", "reported_correction", "borrowed_reason"}:
         speaker = user_name if user_name != "the user" else "They"
         text = f'{speaker} said, “' + "” “".join(clauses) + "”"
     else:

@@ -42,6 +42,10 @@ about an explicitly single occasion can retain the complete account as
 an event. Neither a similar notebook entry nor an isolated choice
 establishes a broader preference.
 
+If a paraphrase loses a condition, the collector and inline notebook can
+keep the original clause with the speaker's display name. The name belongs
+to the attribution. The quote, source ID and internal user role stay intact.
+
 When the collector quotes an entire preference, the store can look for a
 single matching provisional entry among the 32 most recent user notebook
 notes. The original input must include that exact message in the same

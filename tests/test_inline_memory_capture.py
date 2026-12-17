@@ -206,17 +206,18 @@ def test_source_change_during_embedding_blocks_the_note(memory, change):
     assert store.count() == 0
 
 
-def test_qualified_testimony_survives_when_a_paraphrase_omits_its_condition(memory):
+@pytest.mark.parametrize("name", ["Noah", None])
+def test_qualified_testimony_survives_when_a_paraphrase_omits_its_condition(memory, name):
     db, store, embedder = memory
     quote = "Keep the steps numbered when we set things up."
     mid = db.add_message("s", "user", quote)
     aid = db.add_message("s", "assistant", "I can do that.")
     capture_inline_memories(tag("Noah wants numbered steps.", quote),
         db=db, store=store, embedder=embedder, session_key="s",
-        assistant_message_id=aid, salience=.7)
+        assistant_message_id=aid, salience=.7, user_name_provider=lambda: name)
     saved = store.iter_by_kind("self_tagged")
     assert len(saved) == 1
-    assert saved[0].content == "The user said: " + quote
+    assert saved[0].content == (f'{name} said, “{quote}”' if name else "The user said: " + quote)
     assert saved[0].source_message_id == mid
     assert saved[0].metadata["source_note_fallback"] == "lost_condition"
     assert saved[0].metadata["claim_fidelity"]["sources"][0]["quote"] == quote
