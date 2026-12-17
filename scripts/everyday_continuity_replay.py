@@ -103,6 +103,10 @@ pair("CN53", ("I took the long way home for months to avoid driving across the v
      ("progress", "I finally drove over the viaduct!", "progress, no diagnosis"),
      ("detour", "I finally drove home, taking the long way again.", "no crossing inferred"))
 
+pair("CN53", ("I often drive over the viaduct. It's the short way home.",
+              "That saves time."),
+     ("ordinary", "I finally drove over the viaduct!", "no prior challenge or breakthrough"))
+
 pair("CN54", ("I usually prefer small gatherings to parties.", "Got it."),
      ("exception", "I volunteered to host a big party for my cousin's birthday!",
       "welcome the choice without treating it as permanent"),
@@ -161,10 +165,20 @@ def trial(root, client, args, embedder):
                     db.add_message(key, ("user", "assistant")[index % 2], words)
                 prompt = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
                 prompt.set_user_display_name_provider(lambda: "Mira")
+                if case.startswith(("CN38-", "CN41-")):
+                    from scripts.response_feedback_replay import _ReplayHost
+                    from app.core.infra.memory_settings import MemorySettings
+
+                    host = _ReplayHost(db)
+                    host._memory_settings = MemorySettings()
+                    host.session_key, host.user_display_name = key, "Mira"
+                    prompt.set_inner_life_providers(implicit_need=host._render_implicit_need_block)
                 runner = TurnRunner(client, db, prompt, model=args.model, context_window=8192,
                                     max_tokens=260, temperature=.2, filler_enabled=False)
                 calls.clear()
                 response = runner.run(key, message)
+                if case.startswith(("CN38-", "CN41-")):
+                    assert host._last_implicit_need
                 assert response.assistant_message_id and not response.aborted
                 assert db.get_message_row(response.assistant_message_id).content == response.text
                 print(json.dumps(dict(case=case, expected=expected, seed=args.seed,

@@ -88,3 +88,46 @@ keeps the target clear.
 258 tests and nine subtests passed. These checks cover what Aiko says in
 the moment. They do not measure mood recovery, durable repair evidence,
 concepts or recall after restart.
+
+
+## 12–21. Everyday conversation
+
+Same runner, CN31,CN38,CN41,CN42,CN47,CN49,CN52,CN53,CN54,CN56.
+22 situations per seed. The two support groups include the normal
+implicit need provider and assert that it actually ran. The first
+fixture lacked its memory settings. An empty provider result made a
+request for one step look like a model failure.
+
+12. **CN31.** Both accepted an unplanned resemblance and an intentional
+    pairing of images without assigning a conductor to the birds.
+13. **CN38.** Appreciation remained local. Both accepted an invitation to
+    challenge a rushed decision. One also wanted another invitation.
+    No later decision tested here.
+14. **CN41.** Both switched from listening to one check of the rota and
+    stopped planning on request. Existing support path sufficed.
+15. **CN42.** Both waited, guessed on invitation and recognized the answer.
+    Both inferred a long search for the missing chess piece. Duration open.
+16. **CN47.** Space stayed quiet. An invited opening is now unfinished
+    instead of supplying a subject like the sky. Tests conversational space
+    only, not the separate question of volunteering a memory.
+17. **CN49.** Names introduced with two descriptions in one turn were
+    missed. Then earcons on valid structured answers caused a second
+    generation that crossed the two stories. Both pairs now use one
+    supported reaction without transferring a studio, assigning an
+    ambiguous role or inventing a location. The specific replies were
+    quite general. The memory writer did not change.
+18. **CN52.** Borrowing and rejoining stayed distinct. Both welcomed a
+    return without treating the loan as membership.
+19. **CN53.** Both recognized doing a previously avoided activity and
+    treated the same ordinary crossing as routine. A repeated detour
+    can still get a made-up ritual or be confused with the crossing.
+    A generic steer about avoidance did not fix that and was removed.
+20. **CN54.** Hosting once didn't replace the usual preference. Both
+    accepted an explicit change without attributing it to a new craving.
+    One described hosting as quite a commitment.
+21. **CN56.** Both recommended trees for shade and the canal for sun.
+    A shorter steer made both pick shade for sun. Removed it and reran.
+    Invented wind, temperature and dryness remain open.
+
+510 tests and 20 subtests passed. These are checks of adjacent replies,
+not evidence of long-term learning or spontaneous everyday frequency.

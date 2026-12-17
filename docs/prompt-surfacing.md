@@ -704,6 +704,16 @@ from agreement. It uses the two adjacent messages, skips intervening
 tool calls and adds guidance to the generation copy only. It never writes
 relationship state or changes the evidence required for a lasting repair.
 
+The same exchange can help Aiko distinguish appreciation for speaking
+up once from a request for future pushback, or give someone a starting
+phrase without choosing their topic. A one-off choice can coexist with
+a stated usual preference. An explicit change can stand on its own.
+For an avoided activity mentioned after a workaround, the progress
+reader checks the action and object before highlighting a change.
+Two introductions in one message can also flag an ambiguous first
+name in the next update. An earcon in an otherwise supported reaction
+is stripped before the quote check.
+
 Either account can put a date before or after the event. An explicit
 reference to the same object with the same actor and action can support a
 conditional conflict. Repeating an object alone does not establish that

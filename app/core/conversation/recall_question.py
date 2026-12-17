@@ -1,7 +1,9 @@
 """Turn-local guidance for questions about what a past account establishes."""
 import re
 
-from app.core.conversation.exchange_context import recent_exchange, relationship_scope
+from app.core.conversation.exchange_context import (
+    everyday_scope, recent_exchange, relationship_scope,
+)
 from app.core.conversation.namesake import name_question
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.separate_accounts import day_question
@@ -152,7 +154,8 @@ def _scope(question, concepts, messages, recalled):
                 "scene, backstory or claim that a discovery just happened.")
     if focus := _identifier_scope(question, messages):
         return focus
-    if scope := relationship_scope(question, *recent_exchange(messages)):
+    exchange = recent_exchange(messages)
+    if scope := relationship_scope(question, *exchange) or everyday_scope(question, *exchange):
         return scope
     if practical_feature(question):
         return ("This describes a particular place. Leave other features and any shared "

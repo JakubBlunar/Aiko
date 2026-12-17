@@ -45,9 +45,17 @@ def check_name(text, history, db, owner, key, current_id):
     if message.endswith("!"):
         report = name_report(message)
         if report:
-            accounts = (r.content for r in history[-20:] if r.role == "user")
-            if len(descriptions(report["name"], accounts)) > 1:
+            accounts = [r.content for r in history[-20:] if r.role == "user"]
+            name = report["name"]
+            if len(descriptions(name, accounts)) > 1:
                 return PracticalAnswer(NEWS)
+            if accounts:
+                # Two introductions can share a turn. "From" distinguishes
+                # descriptions without asserting how many people there are.
+                lines = re.split(r"(?<=[.!])\s+", accounts[-1])
+                if descriptions(name, lines) and any(
+                        re.match(re.escape(name) + r" from [\w-]+ ", line) for line in lines):
+                    return PracticalAnswer(NEWS)
     report = name_question(message)
     if not report:
         return PracticalAnswer()

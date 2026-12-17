@@ -60,3 +60,37 @@ def relationship_scope(text, prior, answer):
         return ("They're talking about someone else. Respond to what happened briefly. "
                 "Use only their words. No speculation about voices or motives.")
     return ""
+
+
+def everyday_scope(text, prior, answer):
+    """Distinguish a new invitation, personal news and an enduring preference."""
+    if not prior or not answer:
+        return ""
+    if (re.search(r"\b(?:lost my train of thought|can['’]t find the words|"
+                  r"lost (?:my|the) thread|forgot what I was saying)\b", prior, re.I)
+            and re.fullmatch(r"(?:could|can|would) you (?:give me (?:a starting sentence|"
+                             r"an opener)|help me (?:get started|start))\?", text, re.I)):
+        return ("Give a short unfinished sentence they can complete in their own words. "
+                "Leave the subject blank unless they supplied it.")
+    if re.fullmatch(r"I['’]m (?:really )?(?:glad|grateful|happy) (?:that )?you "
+                    r"(?:pushed back|disagreed|challenged me|spoke up|said something) "
+                    r"this time[.!]*", text, re.I):
+        return ("Just acknowledge that your honesty was welcome on this occasion. "
+                "One short sentence about that, no outcomes or plans.")
+    if re.fullmatch(r"Please (?:push back|challenge me|speak up|say something) "
+                    r"when I [\w '’-]{2,90}[.!]*", text, re.I):
+        return ("Acknowledge the specific situation where they invite your opinion. "
+                "You can speak up. Don't promise to control their actions.")
+    if (re.match(r"I (?:usually|generally|normally|typically) (?:like|prefer|avoid|"
+                 r"dislike|enjoy)\b", prior, re.I)
+            and not re.search(r"\b(?:if|unless|never|not|but|maybe|suppose|pretend|"
+                              r"imagine|might|would|said|told)\b|[?\"“]", text, re.I)):
+        if re.search(r"\b(?:my (?:taste|tastes|preferences?) (?:changed|have changed|"
+                     r"has changed)|I (?:now prefer|prefer [^.!?]{1,60} now))\b", text, re.I):
+            return ("Take their new preference as stated. Leave reasons and duration open. "
+                    "No analysis or explanation needed.")
+        if re.fullmatch(r"I (?:volunteered|offered|agreed|decided|signed up) to "
+                        r"[\w '’-]{3,110}!", text, re.I):
+            return ("React in a few words to the event itself. Let their usual tastes "
+                    "stand. No labels, plans or assumptions about other people.")
+    return ""

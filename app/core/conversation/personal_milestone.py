@@ -289,6 +289,18 @@ def personal_step(text, previous):
     if (re.match(r"I(?:['’]ve| have) been (?:avoiding|putting off) ", previous, re.I)
             and (terms(previous) & terms(text)) - {"finally", "made", "been", "have"}):
         return EARLIER_BARRIER
+    # The workaround itself may be the thing repeated. Compare only
+    # the avoided activity, never the description of the workaround.
+    avoid = re.fullmatch(r"I [\w '’-]{3,110} to avoid ([a-z]+ing) "
+                         r"(across |over )?(the [\w-]{4,})[.!]?", previous, re.I)
+    if avoid and not re.search(r"\b(?:not|never|didn['’]t|wasn['’]t|if|unless|but|or|and|"
+                               r"might|should|could|would|told|asked|want)\b", previous, re.I):
+        action = {"driving": "drove", "walking": "walked", "riding": "rode",
+                  "running": "ran", "visiting": "visited", "calling": "called",
+                  "reading": "read", "trying": "tried"}.get(avoid[1].lower())
+        target = (r"(?:across|over) " if avoid[2] else "") + re.escape(avoid[3])
+        if action and re.fullmatch(rf"I finally {action} {target}[.!]?", text, re.I):
+            return EARLIER_BARRIER
     return ORDINARY_STEP
 
 
