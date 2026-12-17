@@ -84,6 +84,13 @@ guess has no evidence, so it cannot live in `concepts` — see
 - **Not a route around L3.** Graduation mints a `candidate`. A guess
   confirmed twice is not a promoted belief.
 
+The private proposer checks both readings and the question for invented
+participants. A check can ask whether anything felt different. It needs
+evidence before treating a change of experience or a physical condition
+as given. When the quoted observation and both readings explicitly start
+with the same person's name, that actor resolves a conflicting personal
+subject label before novelty checks.
+
 ## Credence is not confidence
 
 ### Outcome-led hypotheses (L47 / L33)

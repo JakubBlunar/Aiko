@@ -160,8 +160,12 @@ _USER_TEMPLATE = (
     "EARLIER GUESSES (avoid paraphrases):\n{open_hypotheses}\n\n"
     "Let the quote guide you. {assistant_name} can wonder what made the moment interesting without "
     "proposing that anyone was trying to accomplish anything. For each explanation use "
-    "only what varied in that moment. Ask about the experience itself, with no theory "
-    "in the question. Return an empty list if no hunch feels worth keeping."
+    "only what varied in that moment. Keep the same people, objects and roles in both "
+    "possibilities. No extra witnesses, creators, equipment or background events. "
+    "For the question, point at the person's actual action. Ask what, if anything, "
+    "mattered in making that choice. Test it against both guesses being wrong. Would it "
+    "still make sense if nothing felt different? Leave unreported changes out of the "
+    "question. Return an empty list if no hunch feels worth keeping."
 )
 _MIN_N = 0
 _MAX_N = 2
@@ -554,7 +558,26 @@ class HypothesisProposerWorker:
         return out
 
     def _proposal_quality(self, candidate):
-        return validate_proposal(candidate, self._offered_inspirations)
+        quality, fault = validate_proposal(candidate, self._offered_inspirations)
+        if fault or candidate["subject"] not in {"user", "aiko"}:
+            return quality, fault
+        # A name in a rationale could be an observer. Only resolve a role
+        # label when the source and both personal readings name the same actor.
+        names = {"user": self._user_name(), "aiko": self._assistant_name()}
+        source = quality["inspiration"]
+        if source.get("subject") == "aiko" and not re.search(
+                r"\b(?:" + re.escape(names["user"]) + r"|the user)\b", source["text"], re.I):
+            if any(re.match(r"(?:" + re.escape(names["user"]) + r"|the user)\s+"
+                            r"(?:might|may|could)\b", candidate[k].strip(), re.I)
+                   for k in ("statement", "alternative")):
+                return {}, "unreported_actor"
+        actors = {role for role, name in names.items() if name and all(
+            re.match(re.escape(name) + r"\s+(?:might|may|could)\b", candidate[k].strip(), re.I)
+            for k in ("statement", "alternative")
+        ) and re.match(re.escape(name) + r"\s+", quality["inspiration"]["quote"].strip(), re.I)}
+        if len(actors) == 1:
+            candidate["subject"] = actors.pop()
+        return quality, ""
 
     def _retire_unreviewed(self, store):
         """The ordinary invention shelf yields before new motivated ideas."""

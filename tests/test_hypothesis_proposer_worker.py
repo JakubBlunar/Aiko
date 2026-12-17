@@ -377,6 +377,43 @@ class AbstentionTests(_Fixture):
                 self.assertEqual(self.hypotheses.list_by(live=True), [])
 
 
+    def test_personal_label_follows_an_unambiguous_named_actor(self):
+        worker = self._build(user_display_name_provider=lambda: "Mira")
+        note = "Mira chose a different seat when the hall filled."
+        worker._offered_inspirations = {("memory", 1): {"text": note}}
+        for alternative, expected in (("Mira", "user"), ("Aiko", "aiko")):
+            item = json.loads(_payload("Mira might prefer a view of the front.",
+                                      subject="aiko"))["hypotheses"][0]
+            item["inspiration"]["quote"] = note
+            item["alternative"] = alternative + " might be avoiding a draft."
+            assert not worker._proposal_quality(item)[1]
+            assert item["subject"] == expected
+
+        worker._offered_inspirations = {("memory", 1): {"text": "Aiko changed seats.",
+                                                        "subject": "aiko"}}
+        item["inspiration"]["quote"] = "Aiko changed seats."
+        assert worker._proposal_quality(item)[1] == "unreported_actor"
+
+
+    def test_questions_and_both_readings_cannot_import_a_premise(self):
+        worker = self._build()
+        for field, value, reason in (
+            ("statement", "The designer may want to keep things tidy.", "unreported_role"),
+            ("alternative", "The recording engineer may prefer order.", "unreported_role"),
+            ("check_question", "What did the artist think?", "unreported_role"),
+            ("check_question", "What felt different when tidying?", "assumed_experience"),
+            ("check_question", "What mattered as the noise level changed?", "assumed_experience"),
+        ):
+            payload = json.loads(_payload(_STATEMENT))
+            payload["hypotheses"][0][field] = value
+            self.ollama.payload = json.dumps(payload)
+            self.assertEqual(worker.run()["quality_faults"], {reason: 1})
+        payload = json.loads(_payload(_STATEMENT))
+        payload["hypotheses"][0]["check_question"] = "Did anything feel different?"
+        self.ollama.payload = json.dumps(payload)
+        self.assertEqual(worker.run()["wrote"], 1)
+
+
 class WriteTests(_Fixture):
     def test_a_novel_guess_is_filed(self) -> None:
         result = self._build().run()

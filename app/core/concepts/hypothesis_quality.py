@@ -27,6 +27,34 @@ _PRECISION = re.compile(
 )
 
 
+_ROLE = re.compile(
+    r"\b(?:the|a|an|their|her|his|its) (?:\w+ ){0,2}"
+    r"(engineer|producer|designer|director|audience|performer|author|artist|"
+    r"musician|customer|client|manager|editor|photographer|technician)s?\b", re.I,
+)
+_CHANGE = re.compile(
+    r"\b(?:as|when|after|once|because|since|how) (?:the |their |your |her |his )?"
+    r"([\w'’-]+(?: [\w'’-]+){0,2}?) (?:changed|shifted|grew|increased|decreased|got)\b",
+    re.I,
+)
+
+
+def _assumed_experience(question, source):
+    """A possible difference is fine to ask about. Don't presuppose it."""
+    if re.search(r"\bwhat (?:felt|sounded|looked|seemed) different\b", question, re.I):
+        if not re.search(r"\b(?:felt|sounded|looked|seemed) different\b", source, re.I):
+            return True
+    # A description of the choice can be paraphrased. Require support for
+    # a proposed change to a physical quantity or an extra circumstance.
+    for match in _CHANGE.finditer(question):
+        condition = re.search(
+            r"\b(?:noise|lighting|temperature|pressure|speed|volume|brightness|weather|"
+            r"mood|pace|pitch|crowd|traffic|distance|cost|price|weight)\b", match[1], re.I)
+        if condition and not re.search(r"\b" + condition[0] + r"\b", source, re.I):
+            return True
+    return False
+
+
 def decode_quality(raw: str | None) -> dict[str, Any]:
     import json
 
@@ -100,6 +128,11 @@ def validate_proposal(candidate: dict[str, Any], offered: dict) -> tuple[dict, s
                 return {}, "invented_precision"
     if "?" not in candidate["check_question"]:
         return {}, "not_checkable"
+    for field in (*readings, candidate["check_question"]):
+        if any(m[1].casefold() not in source for m in _ROLE.finditer(field)):
+            return {}, "unreported_role"
+    if _assumed_experience(candidate["check_question"], receipt["text"]):
+        return {}, "assumed_experience"
     try:
         credence = float(candidate.get("credence", 0.4))
     except (ValueError, TypeError):
