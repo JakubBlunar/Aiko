@@ -293,6 +293,21 @@ glance around 29 seconds and a neck roll around 51 seconds. The application
 varies the side, order and pauses. The idle layer yields to conversation,
 directed attention, tiredness, gestures and reduced motion.
 
+When seated, Aiko mixes four more habits into the same quiet intervals.
+She turns her wrist to check her nails, taps a little rhythm on her thigh,
+rests her cheek on her knuckles or presses down on her legs to sit up and
+settle again. In the chair she can swing a lower leg. On the cushion she
+keeps her shins in place and flexes a foot instead. The seated wave blends
+in as the arm rises so the hand can leave a cheek rest smoothly.
+
+For a quick preview, choose **Reset**, then **sit** or **sit crossed**. Leave
+the cursor outside the stage. Once she lands, use **Seated idles** or send
+`animation_trigger` with `{"kind":"idle","value":"cheek_rest"}`. The other values
+are `check_nails`, `lap_rhythm` and `settle_in`. The controls are available only
+while she can start a quiet moment. Try **talk** during a hold to check the
+release. These previews are local to the lab and use the same poses as automatic
+idles. They do not add chat actions or change her world activity.
+
 **Motion → stretch** raises both arms for 5.6 seconds in the current pose.
 **State → stretching** simulates the world activity, standing up first.
 The director performs one stretch per activity and lowers the arms when

@@ -108,6 +108,7 @@ async def animation_trigger(
         "renderer",
         "camera",
         "motion",
+        "idle",
         "overlay",
         "reaction",
         "expression",
