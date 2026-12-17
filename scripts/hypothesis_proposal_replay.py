@@ -59,6 +59,11 @@ def main():
         # A pair of observed choices; the maker's method and motive are both open.
         "sound": [("fact", "Mira chose the bell for the courtyard scene on the first listen. "
                            "For the same scene with the dialogue playing, she chose the chime.")],
+        "pace": [("self", "Aiko read the first verse quickly. When she read it aloud again "
+                          "she took more time between lines.")],
+        "pace_explained": [("self", "Aiko read the first verse quickly. When she read it aloud "
+                                    "again she took more time between lines. Aiko said she "
+                                    "wanted to hear the rhyme at the end of each line.")],
     }
     themes = []
     if args.full:

@@ -316,12 +316,14 @@ class AbstentionTests(_Fixture):
         self.assertEqual(worker.run()["reason"], "incomplete_evidence_review")
         self.ollama.evidence["reviewed"]["memory:2"] = "open"
         self.ollama.evidence["assessment"] = self.ollama.evidence.pop("reviewed")
-        self.ollama.evidence["working_hunch"] = self.ollama.evidence["hunch"]
+        draft = "Ren might have been practicing for a recital."
+        self.ollama.evidence["working_hunch"] = draft
         self.assertEqual(worker.run()["reason"], "invalid_response")
         del self.ollama.evidence["hunch"]
         self.assertEqual(worker.run()["quality_faults"], {"unoffered_inspiration": 1})
         self.assertNotIn("Ren caught a bus", self.ollama.messages[-1]["content"])
         self.assertIn("Ren replayed a song", self.ollama.messages[-1]["content"])
+        self.assertNotIn(draft, self.ollama.messages[-1]["content"])
 
     def test_multi_source_schema_matches_packed_keys_and_retries_partial_reads(self):
         graph = SimpleNamespace(topic_clusters=lambda: [
@@ -363,6 +365,16 @@ class AbstentionTests(_Fixture):
         payload["hypotheses"][0]["alternative"] = _STATEMENT.upper() + "."
         self.ollama.payload = json.dumps(payload)
         self.assertEqual(worker.run()["quality_faults"], {"repeated_alternative": 1})
+        for alternative, fault in (
+            (copied, "restated_source"),
+            ("They might have spent exactly 15 minutes tidying.", "invented_precision"),
+            ("They might subconsciously want to impress someone.", "unobservable"),
+        ):
+            with self.subTest(alternative=alternative):
+                payload["hypotheses"][0]["alternative"] = alternative
+                self.ollama.payload = json.dumps(payload)
+                self.assertEqual(worker.run()["quality_faults"], {fault: 1})
+                self.assertEqual(self.hypotheses.list_by(live=True), [])
 
 
 class WriteTests(_Fixture):

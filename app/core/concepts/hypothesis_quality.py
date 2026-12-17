@@ -71,7 +71,8 @@ def validate_proposal(candidate: dict[str, Any], offered: dict) -> tuple[dict, s
             return {}, "relative_time"
     if len(candidate["statement"].split()) < 4:
         return {}, "fragment"
-    if _UNOBSERVABLE.search(candidate["statement"]):
+    readings = (candidate["statement"], candidate["alternative"])
+    if any(_UNOBSERVABLE.search(reading) for reading in readings):
         return {}, "unobservable"
     seed = candidate.get("inspiration")
     if (not isinstance(seed, dict) or seed.get("type") not in ("memory", "topic")
@@ -87,13 +88,16 @@ def validate_proposal(candidate: dict[str, Any], offered: dict) -> tuple[dict, s
     # to say something different even after punctuation and case are removed.
     statement_words = re.findall(r"\w+", candidate["statement"].casefold())
     source_words = re.findall(r"\w+", receipt["text"].casefold())
-    if f" {' '.join(statement_words)} " in f" {' '.join(source_words)} ":
+    alternative_words = re.findall(r"\w+", candidate["alternative"].casefold())
+    source = f" {' '.join(source_words)} "
+    if any(f" {' '.join(words)} " in source for words in (statement_words, alternative_words)):
         return {}, "restated_source"
-    if statement_words == re.findall(r"\w+", candidate["alternative"].casefold()):
+    if statement_words == alternative_words:
         return {}, "repeated_alternative"
-    for match in _PRECISION.finditer(candidate["statement"]):
-        if match.group().lower() not in receipt["text"].lower():
-            return {}, "invented_precision"
+    for reading in readings:
+        for match in _PRECISION.finditer(reading):
+            if match.group().lower() not in receipt["text"].lower():
+                return {}, "invented_precision"
     if "?" not in candidate["check_question"]:
         return {}, "not_checkable"
     try:

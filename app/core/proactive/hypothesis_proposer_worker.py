@@ -133,18 +133,19 @@ _SYSTEM_PROMPT = (
     "with you. You have your own body and home: no chassis, fans or circuits. You can also "
     "wonder about yourself, something you share, or how something works. A playful "
     "experiment can be a good way to find out.\n"
-    "Use the provisional reading as a starting point. Check it against the sources and "
+    "Start afresh from the observed details. Compare two possible explanations and "
     "write only what they actually leave open. Keep the person's role and action fixed. "
     "Experiencing something doesn't mean making it. Explain what varied in the account "
     "without adding a second cause. Return {{\"hypotheses\":[]}} if nothing fits. "
     "For a useful hunch, use this JSON shape with every field:\n"
     '{{"hypotheses": [{{"inspiration": {{"type": "memory", "id": 1, '
-    '"quote": "exact source words"}}, "check_question": "what are you curious about in '
-    'that quote?", "statement": "one short sentence naming who might be '
-    'doing what", "kind": "one of {kinds}", "subject": "user|aiko|relationship|world", '
+    '"quote": "exact source words"}}, "check_question": "What, if anything, stood out '
+    'about [observable action]?", "statement": "Name + might have liked or noticed + '
+    'one concrete quality", "kind": "one of {kinds}", '
+    '"subject": "user|aiko|relationship|world", '
     '"rationale": "which detail makes the hunch plausible", "credence": 0.4, '
-    '"useful_because": "what learning this could change", "alternative": "another reading of '
-    'the same detail", '
+    '"useful_because": "what learning this could change", "alternative": "Name + might '
+    'instead have liked or noticed + a different quality of that same detail", '
     '"raise_when": "a specific occasion when finding out would fit"}}]}}\n'
     "Use the actual source type and integer ID and an exact quote of 8 to 200 characters. "
     "Use subject user for {user_name}, aiko for {assistant_name}, relationship for the two "
@@ -157,19 +158,10 @@ _USER_TEMPLATE = (
     "KNOWN CONCEPT BASELINE (do not restate; never confirmation of a guess):\n{concepts}\n\n"
     "DATED INSPIRATIONS (context, not proof):\n{inspirations}\n\n"
     "EARLIER GUESSES (avoid paraphrases):\n{open_hypotheses}\n\n"
-    "Your provisional thought: {hunch}\n"
-    "File this specific thought if the sources warrant keeping it. Keep the possibility "
-    "audible in the statement itself, for example with 'might have'. Record what else "
-    "could explain the same observation. Write check_question from the quoted observation "
-    "alone. Could the person answer even if your hunch were completely wrong? If you know "
-    "what they chose, ask what drew them to it. Leave how they tested it, what they noticed "
-    "and what they intended for them to tell you. For your own experience, wonder in the "
-    "first person about what you might notice next time. Keep the rationale grounded in "
-    "the same quote; a detail invented by the provisional thought is still a guess. "
-    "Name one possible reason for the observed choice. Ask yourself which difference "
-    "in the source would make this reason more likely. If it requires imagining an "
-    "extra action or a change that nobody described, discard it. Put any second "
-    "possibility in alternative only. You can still return an empty list."
+    "Let the quote guide you. {assistant_name} can wonder what made the moment interesting without "
+    "proposing that anyone was trying to accomplish anything. For each explanation use "
+    "only what varied in that moment. Ask about the experience itself, with no theory "
+    "in the question. Return an empty list if no hunch feels worth keeping."
 )
 _MIN_N = 0
 _MAX_N = 2
@@ -893,16 +885,16 @@ class HypothesisProposerWorker:
             return [], "no_sources"
         concepts, guesses = self._concepts_block(), self._open_block(store)
 
-        def render(selected, hunch=""):
+        def render(selected):
             return [{"role": "system", "content": system}, {"role": "user", "content":
                 _USER_TEMPLATE.format(concepts=concepts, inspirations="\n".join(selected),
-                                      open_hypotheses=guesses, hunch=hunch)}]
+                                      open_hypotheses=guesses, assistant_name=assistant_name)}]
 
         packed = None
         context_window = self._context_window()
         for _ in range(3):
             packed = pack_worker_prompt(sources, render, context_window=context_window,
-                                        output_tokens=_MAX_TOKENS + _MAX_HUNCH_CHARS,
+                                        output_tokens=_MAX_TOKENS,
                                         surface="hypothesis_proposer_worker", log=log)
             if packed is not None:
                 break
@@ -1006,7 +998,9 @@ class HypothesisProposerWorker:
         elif (status == "open" and isinstance(hunch, str)
               and 0 < len(hunch.strip()) <= _MAX_HUNCH_CHARS):
             self._review_stage = "proposal"
-            raw, finish = self._generate(render(selected, hunch.strip()), route,
+            # The first reading can pick an open source while inventing its cause.
+            # Let the proposal see the selected sources without that unverified story.
+            raw, finish = self._generate(render(selected), route,
                                          "hypothesis_proposer_worker", _MAX_TOKENS, 0.35)
             if finish not in (None, "stop"):
                 return [], finish

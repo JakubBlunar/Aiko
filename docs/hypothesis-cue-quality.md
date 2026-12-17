@@ -49,9 +49,11 @@ The ordinary proposer can abstain and proposes at most two entries. Each needs:
 The worker first reads the dated sources and identifies what changed, under what
 circumstances, and any reason the speaker gave. This short model call can mark
 the observation as ordinary or settled. An unexplained clue can instead yield a
-tentative reading. Only then does the worker make a second model call to decide
-whether to keep it, what else could explain it, and what would distinguish the
-two readings. In the proposal, Aiko drafts the source quote and an open question
+tentative reading. The proposal call receives the selected sources without
+that first guess. This lets Aiko reconsider the moment even if her initial
+interpretation added an unsupported motive. She decides whether to keep
+a hunch, what else could explain it, and how to distinguish the two readings.
+In the proposal, Aiko drafts the source quote and an open question
 before writing out the explanation. If the source reports a choice, the question
 can ask what drew the person to it. Their method and motive stay open until the
 person supplies them. With several sources, the evidence check accounts for each one
@@ -65,8 +67,11 @@ receipt or the proposal prompt. Both calls use the existing worker model with
 thinking disabled.
 A single choice can inspire a guess about that occasion. A broader preference
 needs more evidence.
-Admission rejects a statement copied from its source and an alternative that
-repeats the statement after punctuation and case are normalized.
+Admission checks both explanations for verbatim restatements, unsupported
+time or repetition counts and certain claims about unobservable motives.
+It also rejects an alternative that repeats the statement after punctuation
+and case are normalized. The open wording of a question still depends on
+the model.
 
 After a completed ordinary or settled reading, or an explicitly empty proposal,
 the worker can skip

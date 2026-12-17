@@ -920,6 +920,31 @@ misses. Do not claim savings from old P44/P52 cohorts or local hashes alone.
 
 ### RS8. Compare explanations through discriminating evidence
 
+**17 Dec, private hypotheses.** The first review sometimes selected
+the right observation while substituting a different actor or adding
+a goal. The proposal call now starts afresh from the open sources.
+It asks what the person might have noticed and what else about that
+moment could have mattered. Admission checks both readings for
+invented precision, unobservable claims and restating the source.
+This keeps the existing two stages and the option to pass.
+
+In [the local worker replay](../../scripts/hypothesis_proposal_replay.py)
+the original questions assumed clutter, a missing quality in a song
+or an acoustic change. At 71 the three menu variants asked about the
+layout change itself. The mixed batch kept Aiko in the listener role.
+In eight shorter cases at 127 the worker kept five guesses and
+cached three passes. A fresh verse example explored the change of
+pace and passed when the reader explained the rhyme.
+
+**Still partial.** At 127 all three full menu questions stayed open
+but one draft speculated about two layouts the source never described.
+Two short music drafts asked what felt different
+without evidence of that feeling. One alternative invented a recording
+engineer. A crowded hall also invited an assumption about noise.
+Compare speaker roles and assumed experiences in future drafts.
+Measured private proposals only. No ordinary conversation or cue
+delivery claim.
+
 **December 11, repeated trials.** In the isolated preview replay
 (`scripts.preview_hunch_replay --repeats --followup`, local 9B seeds 98
 and 198), both original readers accepted the first half of a “sometimes”
