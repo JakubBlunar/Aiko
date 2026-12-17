@@ -785,6 +785,8 @@ class MemoryExtractor:
         # A redundant proposal for the first wording must not spend the write
         # allowance before the candidate that cites its correction.
         if changes:
+            # Only the packed prefix was actually shown to the collector.
+            changes = immediate_changes(rows)
             candidates = prepare_changes(candidates, changes)
         if offer_names:
             from app.core.memory.pattern_extraction import align_name_receipts

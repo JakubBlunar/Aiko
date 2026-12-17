@@ -138,6 +138,10 @@ IMMEDIATE = (
     ("additional request", FORMATION[0][1], "For choir rehearsal, please also print the lyrics.",
      "What did I ask you to do for choir rehearsal? I remember asking for two things.",
      ("piano", "lyrics"), False),
+    ("packing change", "For packing, please read the list.",
+     "Could you print the list instead?",
+     "What did I originally want for packing, and what did I ask for instead?",
+     ("read", "print"), True),
 )
 
 
@@ -184,6 +188,7 @@ def formation_trial(root, client, embedder, case, clock, *, immediate=False):
                 if immediate and day == 0:
                     continue
                 extractor.extract_for_session(session)
+                extracted = client.responses[-1]
                 assert db.kv_get(f"memory.extractor.watermark:{session}") == str(end)
                 with (patch("app.core.concepts.concept_synthesis_worker.CONCEPT_PROPOSERS",
                             (SPEC,)), patch.object(synth, "_parse", wraps=synth._parse) as parsed):
@@ -192,7 +197,7 @@ def formation_trial(root, client, embedder, case, clock, *, immediate=False):
                 lifecycle.run()
             rows = concepts.list_by(kind="communication_style")
             stages.append({"message_id": mid, "said": line, "calls": stats.get("llm_calls"),
-                           "extracted": client.responses[-1],
+                           "extracted": extracted,
                            "proposed": [c.args[0] for c in parsed.call_args_list],
                            "unusable": stats.get("llm_unusable"), "memories": [
                                [m.kind, m.content, (m.metadata or {}).get("claim_fidelity")]
@@ -241,7 +246,9 @@ def formation_trial(root, client, embedder, case, clock, *, immediate=False):
                 formed = not links and not any(receipts) and {original, change} <= source_lines
             recalled = any(c["ok"] for c in calls) and all(
                 w in result.text.casefold() for w in expected_word)
-            return {"case": name, "stages": stages, "calls": calls, "formed": formed,
+            return {"case": name, "stages": stages, "calls": calls,
+                    "both_sources": {original, change} <= source_lines, "paired": paired,
+                    "formed": formed,
                     "recalled": recalled, "reply": result.text, "passed": formed and recalled}
         first = stages[0]["concepts"]
         old_ids = {row[0] for row in first}

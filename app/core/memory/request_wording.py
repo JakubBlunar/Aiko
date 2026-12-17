@@ -343,24 +343,44 @@ def cited_change(candidate, pairs):
     return None
 
 
+def _located_pair(candidate, by_id):
+    evidence = candidate.get("evidence")
+    if (candidate.get("kind") != "preference"
+            or candidate.get("basis") not in ("reported", "explicit request", "explicit revision")
+            or candidate.get("destination", "memory") != "memory"
+            or candidate.get("temporal_type", "durable") not in ("preference", "durable")
+            or any(candidate.get(key) is not None for key in (
+                "supersedes_memory_id", "observation", "follow_through",
+                "contextual_relation", "event_time", "event_time_evidence",
+                "strategy", "shorthand"))
+            or not isinstance(evidence, list) or len(evidence) not in (1, 2)):
+        return None
+    cited = {ref["message_id"]: ref.get("quote") for ref in evidence
+             if isinstance(ref, dict) and type(ref.get("message_id")) is int
+             and isinstance(ref.get("quote"), str)}
+    if len(cited) != len(evidence):
+        return None
+    pair = by_id.get(max(cited))
+    if pair and cited.items() <= {row.id: row.content for row in pair}.items():
+        return pair
+    return None
+
+
 def prepare_changes(candidates, pairs):
-    """The extractor may cite the two requests together or as two separate proposals."""
-    singles = {}
-    for candidate in candidates:
-        evidence = candidate.get("evidence")
-        if (candidate.get("kind") == "preference" and candidate.get("basis") == "reported"
-                and candidate.get("destination", "memory") == "memory"
-                and isinstance(evidence, list) and len(evidence) == 1
-                and isinstance(evidence[0], dict) and type(evidence[0].get("message_id")) is int):
-            singles[evidence[0]["message_id"]] = candidate
+    """A full citation of either request can locate an unambiguous adjacent revision.
+
+    Rebuild from both user messages. Admission replaces the draft's paraphrase,
+    checks both sources, and keeps only the revision as current.
+    """
+    by_id = {row.id: pair for pair in pairs.values() for row in pair}
     prepared = []
+    seen = set()
     for candidate in candidates:
-        for earlier, later in pairs.values():
-            old = singles.get(earlier.id)
-            if (old and singles.get(later.id) is candidate
-                    and old["evidence"][0].get("quote") == earlier.content
-                    and candidate["evidence"][0].get("quote") == later.content):
-                candidate = {**candidate, "evidence": old["evidence"] + candidate["evidence"]}
-                break
+        if pair := _located_pair(candidate, by_id):
+            if pair[1].id in seen:
+                continue
+            seen.add(pair[1].id)
+            candidate = {**candidate, "basis": "reported", "evidence": [
+                {"message_id": row.id, "quote": row.content} for row in pair]}
         prepared.append(candidate)
     return sorted(prepared, key=lambda c: not cited_change(c, pairs))

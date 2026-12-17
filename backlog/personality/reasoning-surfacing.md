@@ -401,6 +401,17 @@ No personal transcripts or live relationship mutations belong in the fixture set
 
 ### RS2. Preserve evidence identity through concept recall and compact context
 
+**17 Dec, immediate revision.** In
+[`concept_replacement_replay --immediate`](../../scripts/concept_replacement_replay.py)
+the original DeepSeek 9B run at 127 retained one of three links.
+Two correct replies hid missing pairs by using raw recall. One
+full request citation can now locate the adjacent correction within
+the collector's visible turns. Both messages still go through admission.
+With a fresh packing-list change, all four revisions at both 71 and
+127 stored both sources, formed one active revised concept and returned
+both actions in order via concept recall three simulated days later.
+The same histories repeated. Implicit changes and ordinary use remain open.
+
 **28 Oct: partial implementation.** Bounded recall now carries source IDs/revisions, authority,
 timestamps, applicability, support coverage and validity; grounded hunches receive a compact
 basis and unresolved point. The excerpt/full-depth caps are 1 and 16 respectively. These

@@ -104,6 +104,36 @@ def test_capture_links_only_complete_neighboring_requests(answer, reply, linked)
     assert not immediate_changes(rows)
 
 
+@pytest.mark.parametrize("index,basis", [(0, "explicit request"), (1, "reported")])
+def test_one_complete_request_locates_a_revision_in_the_same_window(index, basis):
+    from app.core.memory.request_wording import immediate_changes, prepare_changes
+
+    lines = ["For packing, please read the list.", "Could you print the list instead?"]
+    rows = [SimpleNamespace(id=i, session_id="s", role="user", content=line,
+                            created_at="2026-10-01T12:00:00+00:00")
+            for i, line in enumerate(lines, 1)]
+    draft = dict(kind="preference", basis=basis, content="Robin wants both actions.",
+                 evidence=[dict(message_id=index + 1, quote=lines[index])])
+    pairs = immediate_changes(rows)
+    [paired] = prepare_changes([draft], pairs)
+    note, outcome = admit_source_note(paired, rows, session_key="s", writer="extractor",
+                                      user_name="Robin", immediate_changes=pairs)
+    assert outcome.accepted and outcome.metadata["request_change"] == {
+        "earlier": 1, "replacement": 2}
+    assert lines[1] in note["content"] and "read" not in note["content"]
+    assert len(draft["evidence"]) == 1
+    full = dict(paired, basis="explicit revision")
+    assert prepare_changes([full, draft], pairs) == [paired]
+    broken = dict(full, evidence=[full["evidence"][0], dict(message_id=2, quote="print")])
+    assert prepare_changes([broken], pairs) == [broken]
+    for override in (dict(evidence=[dict(message_id=index + 1, quote="the list")]),
+                     dict(destination="working"), dict(basis="guess"), dict(event_time="later"),
+                     dict(kind="self"), dict(supersedes_memory_id=55)):
+        other = dict(draft, **override)
+        assert prepare_changes([other], pairs) == [other]
+    assert prepare_changes([draft], immediate_changes(rows[:1])) == [draft]
+
+
 @pytest.mark.parametrize(("source", "quote", "content", "accepted"), [
     ("My case? That was yours. I fixed your clasp.", "My case? That was yours.",
      "Robin previously confused whose case it was.", False),
