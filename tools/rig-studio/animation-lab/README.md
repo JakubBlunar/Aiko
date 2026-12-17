@@ -17,6 +17,14 @@ To inspect the standing idle, press **Reset** and let Aiko stand undisturbed. Th
 
 Use **amused**, then **talk**, then **awake** to check the grin. The 3D mouth
 reserves the jaw through the whole utterance and any remaining metered playback.
+The mouth follows the meter with a 46 ms opening time constant and a 65 ms
+closing time constant. Loud peaks have less gain than quiet syllables. This
+softens short gaps without delaying playback or changing the Live2D channel.
+The lip rim, lower teeth and tongue follow the full opening. The chin follows
+18% of the rotation during speech. At upload, `bindChin` blends the face mesh
+from the lip rim to a separate chin joint. Keep the third skinning slot
+free for it when re-exporting the face. Check a loud vowel in profile and
+compare with silent **awestruck**, which retains full jaw travel.
 New grins wait 180 ms before fading in. After speech, a sustained expression can
 return after 650 ms of quiet. One-shot grins interrupted by speech expire.
 
@@ -25,8 +33,11 @@ or reassurance. Select **stop** to watch the hands settle. These controls
 simulate a spoken chunk and its audio meter locally. They never synthesize audio.
 [Speech gestures](../../../web/src/avatar/speechGestures.ts) interpret the
 active TTS chunk and reaction, then wait for a voiced frame. A question lifts
-one palm. Alternatives shift emphasis between palms. A longer utterance can
-pick up a new beat on a rise in volume. This is phrase-level timing without
+one palm. Alternatives shift emphasis between palms. Aiko keeps a lead hand
+through short pauses and ordinary chunk changes. Leave **explain** running
+to see occasional smaller beats or a low palm roll on a new rise in volume.
+A sustained level alone won't repeat a gesture. After 1.1 seconds of quiet
+she can choose a fresh lead. This is phrase-level timing without
 word timestamps. The frame inspector exposes movement values only. Explicit
 arm motions, props, sleep, reduced motion and seat changes take priority.
 

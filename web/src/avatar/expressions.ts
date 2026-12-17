@@ -407,7 +407,11 @@ export function applyExpression(face: Record<string, number>, p: Performance, sp
   if (speaking || face.candy) {
     face.Purse *= 0.18;
     face.Puff *= 0.28;
-  } else face.Speak = Math.max(face.Speak, p.open);
+  } else {
+    // Silent expressions such as surprise still open the whole jaw.
+    face.Speak = Math.max(face.Speak, p.open);
+    face.Chin = Math.max(face.Chin, p.open);
+  }
 }
 
 // Build local offsets once from the rest mesh. Keep the waterline, lash tips

@@ -46,12 +46,26 @@ function product([x, y, z, w]: Vec, [a, b, c, d]: Vec) {
     w * d - x * a - y * b - z * c,
   ];
 }
-function jawPose(data: Rig, pose: Float32Array, value: number) {
-  const out = pose.slice(),
-    i = data.bones.indexOf("head") * 8,
-    j = data.bones.indexOf("jaw") * 8;
-  const head = pose.subarray(i, i + 4),
-    dual = pose.subarray(i + 4, i + 8);
+// The face has at most two influences (head and jaw). Split the existing
+// jaw weight once at upload, leaving the lip rim and mouth interior intact.
+export function bindChin(base: Float32Array, rig: Rig) {
+  for (let i = 0; i < base.length; i += 17) {
+    for (let k = 0; k < 2; k++) {
+      if (base[i + 8 + k] !== rig.joints.jaw.index) continue;
+      const weight = base[i + 12 + k] * ease((1.623 - base[i + 2]) / 0.034);
+      if (!weight) continue;
+      base[i + 12 + k] -= weight;
+      base[i + 10] = rig.bones.length + 2;
+      base[i + 14] = weight;
+    }
+  }
+}
+
+function setJaw(data: Rig, out: Float32Array, index: number, value: number) {
+  const i = data.joints.head.index * 8,
+    j = index * 8;
+  const head = out.subarray(i, i + 4),
+    dual = out.subarray(i + 4, i + 8);
   const [, y, z] = data.jaw.pivot,
     t = (value * data.jaw.travel) / 2,
     s = Math.sin(t),
@@ -65,7 +79,6 @@ function jawPose(data: Rig, pose: Float32Array, value: number) {
     a.map((v, k) => v + b[k]),
     j + 4,
   );
-  return out;
 }
 // Rigid deltas keep the corrective surfaces from the sitting studies intact.
 const conj = ([x, y, z, w]: Vec) => [-x, -y, -z, w];
@@ -781,6 +794,11 @@ export class Mixer {
       axis = [s * (0.12 + 0.16 * beat), -0.25, 1];
       palm = [-s * 0.17, -1, 0];
       grip = "palm";
+    } else if (kind === "unfold") {
+      // A low, outward roll of the palm for a secondary point.
+      wrist = [s * (0.214 + 0.078 * beat), -0.268 - 0.039 * beat, 1.17 + 0.048 * beat];
+      axis = [s * (0.31 * beat - 0.12), -1, 0.06 + 0.18 * beat];
+      palm = [-s * (0.86 - 0.65 * beat), 0, 0.82];
     } else if (kind === "offer") {
       wrist = [
         s * (0.244 + 0.04 * beat),
@@ -1081,12 +1099,14 @@ export class Mixer {
       : f.book || f.rub.some((w) => w > 0)
         ? this.activities(p, f)
         : undefined;
-    const palette = new Float32Array(p.length + 24);
-    palette.set(jawPose(data, p, face.Speak));
+    // Extra skinning transforms after the export: wave corrective,
+    // ponytail tip, chin and the active prop.
+    const palette = new Float32Array(p.length + 32);
+    palette.set(p);
+    setJaw(data, palette, j.jaw.index, face.Speak);
+    setJaw(data, palette, data.bones.length + 2, face.Chin);
     palette.set(relative(transform(p, j.chest.index), correctiveOrigin), p.length);
-    // Additional skinning transforms follow the exported bones in order:
-    // wave corrective, ponytail tip, then the active prop.
-    if (prop) palette.set(prop, p.length + 16);
+    if (prop) palette.set(prop, p.length + 24);
     const tip = data.bones.length + 1;
     palette.set(transform(p, j.ponytail.index), tip * 8);
     turn(palette, { index: tip, chain: [tip], pivot: [0.147, 0.032, 1.686] }, ...f.hair.tip);

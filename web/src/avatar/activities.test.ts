@@ -13,13 +13,50 @@ it("reserves the mouth before speech, through meter gaps and after the output qu
   for (const [i, amplitude] of [0, 0.5, 0, 0.3, 0].entries()) {
     const f = d.sample(1 + i * 0.25, { ...grin, speaking: true, amplitude });
     expect(f.face.Grin).toBe(0);
-    expect(f.face.Speak).toBeCloseTo(amplitude * 1.35);
+    if (!amplitude) expect(f.face.Speak).toBe(0);
+    else expect(f.face.Speak).toBeCloseTo(amplitude === 0.5 ? 0.615 : 0.405);
   }
   expect(d.sample(2.4, { ...grin, amplitude: 0.3 }).face.Grin).toBe(0);
   expect(d.sample(3, grin).face.Grin).toBe(0);
   const half = d.sample(3.21, grin).face.Grin;
   expect(half).toBeGreaterThan(0);
   expect(half).toBeLessThan(d.sample(3.5, grin).face.Grin);
+});
+
+it("eases the jaw across syllables at the same pace on mobile and desktop", () => {
+  const traces = [24, 30, 60, 120].map((fps) => {
+    const d = new Director(neutral);
+    d.sample(0, neutral);
+    const trace = [];
+    for (let frame = 1; frame <= fps; frame++) {
+      const t = frame / fps;
+      const ctx = { ...neutral, speaking: true, amplitude: t <= 0.5 ? 1 : 0 };
+      const jaw = d.sample(t, ctx).face.Speak;
+      if (frame === 1) expect(jaw).toBeLessThan(0.6);
+      if (frame === fps / 2 + 1) expect(jaw).toBeGreaterThan(0.45);
+      if (frame % (fps / 6) === 0) trace.push(jaw);
+      expect(d.sample(t, ctx).face.Speak).toBe(jaw);
+    }
+    expect(trace[2]).toBeGreaterThan(0.85);
+    expect(trace[2]).toBeLessThan(0.95);
+    expect(trace[4]).toBe(0);
+    return trace;
+  });
+  for (const trace of traces)
+    trace.forEach((value, i) => expect(value).toBeCloseTo(traces[0][i], 5));
+});
+
+it("bridges meter dropouts, follows queued playback and clears the jaw on sleep or suspend", () => {
+  const d = new Director(neutral);
+  const playing = { ...neutral, amplitude: 0.6 };
+  const open = d.sample(0, playing).face.Speak;
+  expect(d.sample(0.02, neutral).face.Speak).toBeGreaterThan(open / 2);
+  expect(d.sample(0.07, playing).face.Speak).toBeGreaterThan(open * 0.8);
+  expect(d.sample(0.08, { ...playing, sleep: "asleep" }).face.Speak).toBe(0);
+  expect(d.sample(0.09, neutral).face.Speak).toBe(0);
+  d.sample(0.3, playing);
+  d.suspend();
+  expect(d.sample(0.31, neutral).face.Speak).toBe(0);
 });
 
 it("rubs after sustained tiredness, then rests and protects the eyes from glasses", () => {

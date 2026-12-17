@@ -1,6 +1,6 @@
 import { makeBook } from "./book";
 import { makeCup, makeSteam, sipAngle } from "./teacup";
-import { Mixer, decode, bytes, position, type Rig } from "./mixer";
+import { Mixer, bindChin, decode, bytes, position, type Rig } from "./mixer";
 import type { Frame } from "./director";
 import { ease } from "./catalogue";
 import { expressionDeltas } from "./expressions";
@@ -94,7 +94,7 @@ layout(location=3) in vec4 joints;
 layout(location=4) in vec4 weights;
 layout(location=5) in float shade;
 centroid out float shadeAmount;
-uniform vec4 bone[164];
+uniform vec4 bone[166];
 uniform vec4 arms[2], elbows[2];
 uniform float armWidth;
 uniform vec3 incoming[2], outgoing[2];
@@ -347,6 +347,7 @@ void main(){
     const base = decode(v);
     fitFingers(base);
     bindPonyTip(base, data);
+    if (m.name === "Face | jaw, cheeks, nose") bindChin(base, data);
     const raw: Fit | null = encoded ? [encoded[0], decode(encoded[1]), decode(encoded[2])] : null;
     const fit = m.garment === 1 ? casualFit(m.name, base, raw, data, crossedPose) : raw;
     const delta = Object.entries(keys).map(([k, d]) => [k, decode(d)] as const);
@@ -368,11 +369,11 @@ void main(){
       temp: elbow || delta.length || fit ? base.slice() : base,
     };
   }
-  const book = makeBook(data.bones.length + 2);
+  const book = makeBook(data.bones.length + 3);
   const pages = geometry(book.vertices, book.indices);
-  const cup = makeCup(data.bones.length + 2);
+  const cup = makeCup(data.bones.length + 3);
   const porcelain = geometry(cup.vertices, cup.indices);
-  const plume = makeSteam(data.bones.length + 2);
+  const plume = makeSteam(data.bones.length + 3);
   const steam = geometry(plume.vertices, plume.indices);
   const meshes = await Promise.all(data.meshes.map(upload));
   signal.throwIfAborted();
