@@ -3,6 +3,7 @@ import json
 import os
 from contextlib import closing, contextmanager
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from app.core.conversation.grounding_line import GroundingContext
 from app.core.infra.chat_database import ChatDatabase
@@ -59,7 +60,14 @@ def reply(root, client, args, db, world, question, *, mode="replace", registry=N
                         on_tool_result=lambda name, _, ok: calls.append((name, ok)))
     if registry:
         runner.set_tool_registry(registry)
-    result = runner.run(session_key="fiction:room", user_text=question)
+    def seeded(send):
+        def call(messages, options=None, **kwargs):
+            return send(messages, options={**(options or {}), "seed": args.seed}, **kwargs)
+        return call
+
+    with (patch.object(client, "chat_stream", seeded(client.chat_stream)),
+          patch.object(client, "chat_with_tools", seeded(client.chat_with_tools))):
+        result = runner.run(session_key="fiction:room", user_text=question)
     assert result.assistant_message_id and not result.aborted
     print(json.dumps(dict(question=question, calls=calls, reply=result.text,
                           tokens=result.usage.prompt_tokens)), flush=True)
@@ -104,11 +112,28 @@ def discovery(root, client, args, embedder):
             assert ("No first discovery" in system) != visited
 
 
+def overview(root, client, args, embedder):
+    for case in ("mixed", "fresh", "pending"):
+        with apartment(root, case, retrofit=case != "fresh") as (db, world):
+            if case == "mixed":
+                spot = world.get_location("beanbag").id
+                world.set_state(location_id=spot)
+                assert world.notice_room_on_arrival(spot)
+            before = world.list_items()
+            question = "What's changed in your apartment? Which parts have you explored?"
+            system, _ = reply(root, client, args, db, world, question)
+            assert ("No remodel" in system) == (case == "fresh")
+            assert ("Reading corner — you noticed" in system) == (case == "mixed")
+            assert ("No personal discoveries" in system) == (case == "pending")
+            assert world.list_items() == before
+
+
 def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
         groups = {
+            "overview": overview,
             "discovery": discovery,
             "layout": layout,
             "attribution": attribution,

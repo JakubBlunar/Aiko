@@ -71,6 +71,34 @@ def remembered(event):
     return f"{event.area} — you noticed {event.detail} on {date}."
 
 
+_HOME = re.compile(r"\b(?:(?:your|our|the|whole) (?:new |whole |rebuilt |renovated )?"
+                   r"(?:app?artment|flat|rooms?)|your (?:home|place)|"
+                   r"around (?:you|the house)|which rooms)\b", re.I)
+_CHANGE = re.compile(r"\b(?:chang(?:e|ed|es)|new|different|rebuilt|redo|redid|"
+                     r"renovat\w*|remodel\w*|overhaul\w*|unexplored|explor\w*|noticed?)\b", re.I)
+
+
+def overview(items, text):
+    if not (_HOME.search(text) and _CHANGE.search(text)) or re.search(
+            r"\bmy (?:new )?(?:app?artment|flat|room)\b", text, re.I):
+        return ""
+    events = list(changes(items))
+    if not events:
+        return "No remodel recorded here. I have no earlier layout or tour history to compare."
+    seen = sorted((e for e in events if e.noticed), key=lambda e: e.noticed, reverse=True)
+    pending = [e.area for e in events if not e.noticed]
+    lines = ["Recorded home changes. Installation and personal discovery are different."]
+    if seen:
+        lines.extend(remembered(event) for event in seen[:2])
+        if seen[2:]:
+            lines.append("Also noticed: " + ", ".join(e.area for e in seen[2:]) + ".")
+    else:
+        lines.append("No personal discoveries recorded yet. I haven't explored any changes.")
+    if pending:
+        lines.append("Changed but not yet explored: " + ", ".join(pending) + ".")
+    return " ".join(lines)
+
+
 def layout(items, location, text, *, compact=False):
     """Use the same fixtures and actual surface contents in both prompt modes."""
     if not location:
@@ -91,8 +119,12 @@ def layout(items, location, text, *, compact=False):
     if requested and requested != location.id:
         if other := describe(requested):
             lines.append("Elsewhere at home: " + other)
-    if re.search(r"\b(?:remember|noticed?|discover(?:ed)?|recall|first|before|changed)\b",
-                 text, re.I):
+    if not requested and (summary := overview(items, text)):
+        # A current inventory isn't a list of changes. Keep unrelated
+        # furniture out of this comparison.
+        return summary
+    elif re.search(r"\b(?:remember|noticed?|discover(?:ed)?|recall|first|before|changed)\b",
+                   text, re.I):
         events = discoveries(items, text)
         if events:
             lines.append("Your own recorded discoveries (you can remember these directly):")

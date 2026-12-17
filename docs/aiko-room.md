@@ -427,6 +427,11 @@ observations from installed fixtures, independently of the idle activity
 or journal that recorded the first visit. A home reset removes this view.
 Only recorded visits, never installation times, establish a discovery.
 
+On broad questions about changes at home, Aiko can see the two most
+recent discoveries in detail, other noticed areas by name, and a separate
+list of changed areas awaiting a visit. A newly seeded home provides no
+evidence of a renovation.
+
 The built-in kitchen keeps the original `kitchenette` ID and slug so
 existing locations, drink supplies, harvests and room links survive.
 Startup adds a sink and fitted cupboard in place. Custom room labels,

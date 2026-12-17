@@ -105,6 +105,26 @@ def test_compact_details_are_local_or_requested_and_never_a_visit(flat):
     assert not compact_layout(flat, "kitchen")
 
 
+def test_changes_only_report_a_visit_after_the_matching_action(flat):
+    from app.core.world.home_awareness import overview
+
+    question = "Which rooms have you explored in your rebuilt appartment?"
+    flat.ensure_furnished_home(renovation=True)
+    assert "No personal discoveries" in overview(flat.list_items(), question)
+    act(flat, "explore_room", area="beanbag")
+    text = overview(flat.list_items(), question)
+    seen, pending = text.split("Changed but not yet explored")
+    assert "Reading corner" in seen and "Bedroom" in pending
+    assert "Bedroom" not in seen and "Reading corner" not in pending
+    assert not overview(flat.list_items(), "The new album is lovely!")
+    assert not overview(flat.list_items(), "I'm home from my new job.")
+    assert not overview(flat.list_items(), "My apartment got a new window.")
+    assert not overview(flat.list_items(), "I have a new flat tire.")
+    flat.seed_default(force=True)
+    flat.reset_home_life()
+    assert "No remodel" in overview(flat.list_items(), question)
+
+
 def test_rooms_additive_with_independent_discovery(flat):
     chair, _ = flat.add_item(name="Floral armchair", kind="furniture", given_by="user",
                              location_id=flat.get_location("beanbag").id)

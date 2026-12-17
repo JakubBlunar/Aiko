@@ -114,6 +114,18 @@ def _identifier_scope(question, messages):
 
 
 def _scope(question, concepts, messages, recalled):
+    if messages and messages[0].get("role") == "system":
+        system = messages[0].get("content") or ""
+        if "No remodel recorded here." in system:
+            return ("Just say you can't compare layouts or recall a tour. One sentence. "
+                    "Avoid asserting that anything changed or stayed the same.")
+        if "No personal discoveries recorded yet." in system:
+            return ("Give the one known fact briefly in first person: you haven't explored "
+                    "the changes yet. No guesses about details or earlier visits.")
+        if "Recorded home changes." in system:
+            return ("Distinguish your own recorded discoveries from areas still unexplored. "
+                    "Use one or two real examples, without adding visits or sensory details. "
+                    "If none explored, say so plainly. You can have your own reaction.")
     if (re.search(r"\bwhen (?:did you |you )(?:first )?(?:notice|discover|see|visit)\w*\b",
                   question, re.I) and "?" in question and messages
             and messages[0].get("role") == "system"

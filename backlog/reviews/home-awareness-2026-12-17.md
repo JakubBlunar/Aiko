@@ -28,3 +28,14 @@ trial invented a backstory on the unvisited control. After narrowing
 date questions, seeds 71 and 127 gave November 22 in both visited cases
 and left both unvisited dates open. This uses the fixture's original
 notice even without a pursuit note or active conversation history.
+
+## 4. Changes versus visits
+
+The first overview exposed a pinboard inventory as if it were a change.
+The comparison now replaces the local inventory on broad home questions.
+Both seeds in `overview` distinguished all three conditions (fresh,
+unvisited and reading corner visited). Installation and visit shared a
+date here. One answer called it the addition date. The date-only trial
+above exercises the question about noticing. The runner now explicitly
+seeds both stream and tool calls. Reran layout at 71 and discovery at
+71 and 127 after verifying the seed path.
