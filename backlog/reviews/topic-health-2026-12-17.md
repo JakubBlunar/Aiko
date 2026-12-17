@@ -86,3 +86,13 @@ apart. 83 checks passed, plus a focused literal-receipt regression. The
 cross-session fixture returned a wish, the addressed change and a response
 from the action, with no sibling inference in reverse. The shadow prompt
 test now checks for the actual rescheduling rather than failing on Thursdays.
+
+
+## 10. Personal significance
+
+`scripts.significance_replay` gave the real local collector an existing
+action and reaction, then a later explanation. The action belonged to
+both groups. Wanting a shady seat was a reason, a sister's design was
+the stated personal meaning, and an explanation of a different object
+left only the shared group. Tests also cover Aiko's own reason,
+hypotheticals, wrong speakers, and withdrawal of the later message.

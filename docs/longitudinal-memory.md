@@ -238,6 +238,15 @@ competitors around the response too. Ambiguous matches, bare pronouns,
 unsupported speakers and loose paraphrases stay separate. Members carry
 message time and subject separately from any event date on the memory.
 
+A personal significance group pairs a specific action with a separate
+later account by the same speaker. A stated reason must repeat the action
+and object. A statement that the named object mattered to the speaker
+has its own `meaning` role and does not explain the earlier decision.
+A purpose leaves success open. Competing actions, another speaker's
+interpretation, inferred notes and uncertain guesses do not qualify. The
+original action may also be in a shared experience group. These are
+read-time views, with no second evidence vote or new conversation cue.
+
 ## Topic digest recall
 
 The label and digest workers sample up to eight and sixteen memories respectively.

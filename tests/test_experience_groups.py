@@ -99,3 +99,46 @@ def test_extractor_does_not_splice_speakers_or_invent_delivery():
     assert lines[0].content in event["content"] and "received" not in event["content"]
     assert response["content"] == lines[1].content
     assert response["temporal_type"] == "past_event"
+
+
+@pytest.mark.parametrize(("speaker", "line", "role"), [
+    ("user", "I built the garden arch because I wanted a shady seat.", "reason"),
+    ("user", "I built the garden arch so that we could sit there.", "reason"),
+    ("user", "The garden arch mattered to me because my sister designed it.", "meaning"),
+    ("assistant", "I built the garden arch because I wanted a shady seat.", None),
+    ("assistant", "You built the garden arch because you wanted shade.", None),
+    ("user", "I painted the garden arch because I wanted a shady seat.", None),
+    ("user", "I built the garden arch because maybe I wanted shade.", None),
+    ("user", "The garden gate matters to me because it reminds me of home.", None),
+    ("user", "I wanted a shady seat.", None),
+    ("user", "Was the garden arch special because we painted it?", None),
+])
+def test_one_event_two_meanings(history, speaker, line, role):
+    db, store, add, lookup = history
+    action = add("user", "I built the garden arch.", "fiction:early")
+    reaction = add("assistant", "I love the garden arch you built.")
+    detail = add(speaker, line)
+    groups = {g.kind: g for g in lookup(action).groups}
+    assert groups["shared_experience"].updates[0].memory_id == reaction.id
+    assert len(groups) == (2 if role else 1)
+    if not role:
+        assert not lookup(detail).groups
+        return
+    group = groups["personal_significance"]
+    assert group.root == groups["shared_experience"].root
+    assert group.updates[0].role == role
+    assert lookup(detail).groups == (group,)
+    with db._get_conn() as conn:
+        conn.execute("DELETE FROM messages WHERE id=?", (detail.source_message_id,))
+    assert [g.kind for g in lookup(action).groups] == ["shared_experience"]
+
+
+def test_aikos_own_reason_cannot_resolve_ambiguous_events(history):
+    _, _, add, lookup = history
+    event = add("assistant", "I kept the paper ticket.")
+    detail = add("assistant", "I kept the paper ticket because I liked the drawing.")
+    group, = lookup(event).groups
+    assert group.updates[0].subject == "aiko"
+    add("assistant", "I kept the paper ticket.", "fiction:later")
+    # Later reports cannot be the original action.
+    assert lookup(detail).groups == (group,)
