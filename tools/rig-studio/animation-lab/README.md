@@ -187,7 +187,25 @@ If WebGL2 fails, the app falls back to installed Live2D or shows a retry message
 **Choose 3D file** saves an optional private `preview.json` in IndexedDB.
 **Use bundled 3D** returns to the packaged asset. The selected source persists
 across reloads and can propagate to other windows of the same origin. Pose lock
-and reduced motion are temporary. The OS reduced-motion preference also applies.
+is temporary. **3D motion** follows the system by default and shows its effective
+setting. Choose **Full motion** or **Reduced motion** to remember an override on
+this device. Reduced motion keeps facial idles and speech while holding the
+body loop at its rest frame. Full motion adds gentle seated weight shifts even
+without pointer input, including while the microphone is open.
+
+### Hair and seated hand contact
+
+Preview **nod** and **shake** in portrait view. The director feeds the combined
+head, chest and spine angles into two damped followers. The mixer uses the
+existing fringe and face locks and adds one temporary joint below the ponytail
+tie at upload time. The prop stays last in the skinning palette. Keep those
+indices in sync when changing the rig or vertex shader.
+
+In **sit_crossed**, try **excited** and rotate the camera about 70 degrees.
+Each wrist has its own resting target based on the fitted thigh surface.
+The elbow solver follows the shoulder while the palm keeps its angle. This
+runs before gestures and props so the hands can leave and return independently.
+Check both casual clothes and pajamas if the garment fit changes.
 
 Use the [sandbox settings view](http://127.0.0.1:5189/?settings) to exercise file import, reload, pose lock and rollback without opening the real application. This view uses the lab's own browser storage.
 
@@ -244,6 +262,28 @@ Try starting **Speech** while a hand is raised. Speech controls the jaw
 throughout. The speech gestures wait for the hands to settle. To check a
 release mid-gesture, pause, trigger **aha**, step one second, then trigger
 **side eye** and step through the drop.
+
+### Ear and tail movement
+
+In **Mood preview**, use **Arousal** (0 to 1) to vary the tempo and
+**Valence** (-1 to 1) to shift the resting posture. **Reset** restores
+0.4 and 0. The inspector accepts the same values through `animation_trigger`
+with `kind` set to `arousal` or `valence`. These controls affect only the
+lab. The app reads the existing mood updates, current reaction, activity,
+energy and gaze. No new chat tags are needed.
+
+Try **excited** at 0.95 arousal and 0.85 valence, then **frustrated**
+at the same arousal and -0.85 valence. Watch the difference between a
+lifted sweep and a short tip twitch. **Reading** and **thinking** quiet
+the tail. **Hearing** perks the ears, with a slight delay at the tips.
+Try **tail wag fast** followed immediately by **tail flick**. The wave
+continues from the current pose. In both seats the arc stays low.
+
+[The controller](../../../web/src/avatar/earTail.ts) returns per-ear
+bend, tip bend and swivel in `frame.ears`, and six XYZ rotation offsets
+in degrees in `frame.tail`. The mixer applies them over the authored poses.
+When editing the rig, check all four joints per ear, the six tail joints,
+and clearance from the legs and seat during interruptions.
 
 ### Quiet moments and stretching
 

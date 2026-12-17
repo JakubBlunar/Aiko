@@ -10,7 +10,7 @@ import { isMobileViewport } from "@/hooks/useIsMobile";
 import { type Context, clamp } from "./catalogue";
 import { Director, type Frame } from "./director";
 import { readBundledRig } from "./bundled";
-import { display, readRig, update } from "./display";
+import { display, readRig, reducedMotion, update } from "./display";
 import { build } from "./renderer";
 import { wardrobeNotice } from "./wardrobe";
 
@@ -72,7 +72,7 @@ function snapshot(gaze?: [number, number]): Context {
     intensity: plan?.reaction_intensity,
     gaze,
     pinned: prefs.pinned,
-    reduced: prefs.reduced || matchMedia("(prefers-reduced-motion: reduce)").matches,
+    reduced: reducedMotion(prefs),
     outfit: outfit === "pajamas" || outfit === "pajamas_hooded" ? outfit : "day",
     accessories: settings?.accessory_state ?? {},
     seatAvailable: true,

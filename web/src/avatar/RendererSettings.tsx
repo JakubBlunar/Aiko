@@ -1,7 +1,15 @@
 import { useState } from "react";
 import type { AvatarProfile } from "@/types";
 import { readModelLicense } from "./bundled";
-import { installRig, rigSource, selectRenderer, update, useDisplay } from "./display";
+import {
+  installRig,
+  rigSource,
+  selectRenderer,
+  selectMotion,
+  type MotionPreference,
+  update,
+  useDisplay,
+} from "./display";
 import { seats, type Seat } from "./catalogue";
 
 export function RendererSettings({ manifest }: { manifest: AvatarProfile }) {
@@ -116,13 +124,17 @@ export function RendererSettings({ manifest }: { manifest: AvatarProfile }) {
               ))}
             </select>
           </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={s.reduced}
-              onChange={(e) => update({ reduced: e.target.checked })}
-            />{" "}
-            Reduce motion
+          <label className="flex flex-wrap items-center gap-2">
+            3D motion
+            <select
+              className="rounded bg-black/50 p-1"
+              value={s.motion}
+              onChange={(e) => selectMotion(e.target.value as MotionPreference)}
+            >
+              <option value="system">System ({s.systemReduced ? "reduced" : "full"})</option>
+              <option value="full">Full motion</option>
+              <option value="reduced">Reduced motion</option>
+            </select>
           </label>
         </>
       )}

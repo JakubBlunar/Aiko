@@ -87,7 +87,7 @@ describe("native motion control", () => {
     d.backchannel("surprise", 0);
     const f = d.sample(0.5, { ...neutral, gaze: [0.9, -0.6] });
     expect(f.face.Question).toBeGreaterThan(0.5);
-    expect(f.hair[0]).toBeGreaterThan(0);
+    expect(f.hair.locks[0].end[1]).toBeGreaterThan(0);
     expect(f.body[0]).toBeGreaterThan(6);
     const sleep = d.sample(2.5, { ...neutral, sleep: "asleep", amplitude: 0.8 });
     expect(sleep.face.Speak).toBe(0);
