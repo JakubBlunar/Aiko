@@ -941,9 +941,23 @@ class HypothesisProposerWorker:
             evidence_prompt += hypothesis_review.instructions(source_keys)
         messages = [{"role": "system", "content": evidence_prompt},
                     {"role": "user", "content": "\n".join(selected)}]
+        tokens = 400 + 16 * (len(source_keys) - 1)
+        if len(source_keys) > 1:
+            # Keep guidance out of the source receipts and the later proposal call.
+            hints = {f"{kind}:{ident}": hypothesis_review.review_hint(row)
+                     for (kind, ident), row in self._offered_inspirations.items()}
+            if any(hints.values()):
+                guided = [line + hints.get(line[1:].partition(";")[0], "") for line in selected]
+                review = pack_worker_prompt(
+                    guided, lambda lines: [messages[0], {"role": "user",
+                                                         "content": "\n".join(lines)}],
+                    min_items=len(selected), context_window=context_window, output_tokens=tokens,
+                    surface="hypothesis_evidence", log=log, report=False)
+                if review:
+                    messages = review.messages
         self._review_stage = "evidence"
         raw, finish = self._generate(
-            messages, route, "hypothesis_evidence", 400 + 16 * (len(source_keys) - 1), 0.0,
+            messages, route, "hypothesis_evidence", tokens, 0.0,
             schema=hypothesis_review.schema(source_keys) if len(source_keys) > 1 else None,
         )
         if finish not in (None, "stop"):
@@ -978,6 +992,8 @@ class HypothesisProposerWorker:
                     if f"{kind}:{ident}" in open_keys
                 }
         if status == "settled" and reason:
+            if hypothesis_review.repeats_observation(reason, observation):
+                return [], "repeated_observation"
             quote = reason.strip().casefold()
             if not any(quote in row["text"].casefold()
                        for (kind, ident), row in self._offered_inspirations.items()

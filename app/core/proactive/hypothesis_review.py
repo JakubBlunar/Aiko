@@ -1,5 +1,23 @@
 """A bounded review of the exact source keys that survived prompt packing."""
+import re
+
+
 VERDICTS = ("ordinary", "settled", "open")
+
+
+def review_hint(receipt):
+    """Direct attention to the relation between statements, without assigning a verdict."""
+    text = receipt["text"]
+    if receipt["type"] != "memory" or not re.search(r"[.!?]\s+\S", text):
+        return ""
+    if re.search(r"\b(?:said|explained|because|reason|told)\b", text, re.I):
+        return " [Check the reported explanation before proposing any reason.]"
+    return " [Compare the observations. Without a stated reason a contrast is open.]"
+
+
+def repeats_observation(reason, observation):
+    """Repeating the entire observation gives no separate explanation to verify."""
+    return re.findall(r"\w+", reason.casefold()) == re.findall(r"\w+", observation.casefold())
 
 
 def instructions(keys):

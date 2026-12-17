@@ -56,7 +56,12 @@ before writing out the explanation. If the source reports a choice, the question
 can ask what drew the person to it. Their method and motive stay open until the
 person supplies them. With several sources, the evidence check accounts for each one
 before drafting from those it found open. A settled reading needs a source
-quote for the explanation. Both calls use the existing worker model with
+quote for the explanation. Repeating the whole observation as its own
+reason leaves the review eligible for retry. In multi-source reviews,
+short prompts alongside multi-sentence memories draw attention to
+reported reasons or invite comparison. They assign no verdict. They
+are omitted if they would displace evidence and never enter a stored
+receipt or the proposal prompt. Both calls use the existing worker model with
 thinking disabled.
 A single choice can inspire a guess about that occasion. A broader preference
 needs more evidence.

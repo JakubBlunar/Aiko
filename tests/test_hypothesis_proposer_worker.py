@@ -218,6 +218,28 @@ class _Fixture(unittest.TestCase):
 
 
 class AbstentionTests(_Fixture):
+    def test_comparison_hints_are_private_to_multi_statement_memory_review(self):
+        from app.core.proactive.hypothesis_review import review_hint
+
+        note = dict(type="memory", text="Ren changed seats.")
+        self.assertFalse(review_hint(note))
+        note["text"] += " Ren moved back after lunch."
+        self.assertIn("Compare", review_hint(note))
+        self.assertFalse(review_hint(dict(note, type="topic")))
+        note["text"] += " Ren explained the light was better."
+        self.assertIn("Check", review_hint(note))
+
+    def test_repeating_the_observation_does_not_explain_it_or_cache_a_pass(self):
+        note = SimpleNamespace(id=1, kind="fact", metadata={},
+                               content="Ren switched from a bike to a tram.")
+        worker = self._build(memory_store_provider=lambda: SimpleNamespace(
+            list_recent=lambda **_: [note]))
+        self.ollama.evidence.update(status="settled", observation=note.content, hunch=None,
+                                    reason_given=note.content.upper().rstrip("."))
+        for _ in range(2):
+            self.assertEqual(worker.run()["reason"], "repeated_observation")
+        self.assertEqual((self.ollama.evidence_calls, self.ollama.calls), (2, 0))
+
     def test_only_complete_evidence_decisions_can_skip_the_proposal_call(self):
         note = SimpleNamespace(id=1, kind="fact", metadata={}, content="Ren caught a bus.")
         worker = self._build(memory_store_provider=lambda: SimpleNamespace(

@@ -74,11 +74,21 @@ def main():
         layout = ("Aiko used a single column for the menu on a narrow screen. "
                   "On the wide screen she chose two columns for the same menu.")
         known = layout + " Aiko said two columns kept all the choices in view without scrolling."
+        # Move the clue and reverse the presentation. Neither choice gives a reason.
+        reversed_layout = ("Aiko chose two columns for a menu on a wide screen. "
+                           "On a narrow screen she used one column for that menu.")
+        distance = ("Mira picked the quiet signal in an empty hall. "
+                    "When the hall filled up she switched to the louder signal.")
+        reason = " Mira said the quiet signal was hard to hear over the crowd."
         cases = {"full_open": [*quiet[:6], ("fact", observation), quiet[-1]],
                  "full_explained": [*quiet[:6], ("fact", explained), quiet[-1]],
                  "routine": quiet, "independent": [("fact", explained), *quiet[:6], song],
                  "layout": [*quiet[:2], ("self", layout), *quiet[3:]],
-                 "layout_explained": [*quiet[:2], ("self", known), *quiet[3:]]}
+                 "layout_explained": [*quiet[:2], ("self", known), *quiet[3:]],
+                 "layout_last": [*quiet[:7], ("self", layout)],
+                 "layout_reversed": [("self", reversed_layout), *quiet[1:]],
+                 "signal": [*quiet[:3], ("fact", distance), *quiet[4:]],
+                 "signal_explained": [*quiet[:3], ("fact", distance + reason), *quiet[4:]]}
     moment = datetime(2026, 11, 27, 12, tzinfo=timezone.utc)
     model = args.model
     embedding = "qwen3-embedding:0.6b"

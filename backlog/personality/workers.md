@@ -89,6 +89,21 @@ after five minutes under ordinary load. An empty reading also counts.
 
 ## G9. Let a worker remember a well-founded abstention
 
+**17 December, [expanded full batches](../../scripts/hypothesis_proposal_replay.py).**
+At 127 an entire menu observation was given as its own explanation
+and cached. Moving the source, reversing the comparison and a new
+signal choice produced invalid or incomplete reviews. Repeating the
+observation now fails without a cache entry. A short review hint on
+multi-sentence memories leaves the decision to the worker. A general
+instruction alone lost the independent music clue. Changing verdict
+names also reopened an explained choice, so neither variant shipped.
+On local DeepSeek 9B, seeds 127 and 71, each of six open batches
+proposed from the intended source. Three explained choices and a
+routine batch skipped inference on retry at each seed. These are ten
+repeated fixtures with eight memories and eight themes each.
+Drafts still sometimes added unstated goals, methods or constraints.
+Evaluate that separately under RS8. Keep ordinary usefulness open.
+
 **16 December, [multi-source replay](../reviews/independent-thinking-2026-12-16.md).**
 On local DeepSeek the decoder could emit a null guess before reading
 the sources. Evidence review now precedes the tentative explanation.
