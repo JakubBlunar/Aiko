@@ -39,6 +39,8 @@ def test_multi_turn_progress_survives_reload(tmp_path, name, messages, expected)
     assert TIME not in str(evidence) and PLACE not in str(evidence)
     if name == "correction":
         assert evidence["time"]["id"] == 3
+    if name in {"time_denied", "place_denied"}:
+        assert set(evidence) == ({"place"} if name == "time_denied" else {"time"})
     if expected:
         assert row.used_evidence == "answered/parts"
 
@@ -102,7 +104,7 @@ def test_one_verified_follow_up(tmp_path, name, first, answer, expected):
     row = exchange(tmp_path / "follow.db", name, first, answer, lambda _: None)
     assert row.ask_count == 1
     assert row.state == ("used" if expected else "expired")
-    if name in {"revised_source", "reopened"}:
+    if name in {"revised_source", "reopened", "time_denied", "place_denied"}:
         assert row.payload["feedback"][-1]["state"] == "answer_incomplete"
 
 

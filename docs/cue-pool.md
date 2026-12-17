@@ -410,7 +410,12 @@ Each answered part on the pending seed holds just a message ID and
 a revision hash. Changed or missing messages lose their support.
 Another speaker or chat cannot supply the other half. A more recent
 statement can replace the source, and explicitly reopening a named
-detail clears it. These receipts track coverage only and make no
+detail clears it. A direct denial of the earlier time or place also
+reopens that part when the subject and value match the source. This
+check covers short explicit restatements, including a withdrawal in
+the reply to a delivered follow-up. Checking whether something changed
+or ruling out a different value leaves the earlier answer intact.
+These receipts track coverage only and make no
 new memory or cue. Separately keyed seeds can settle independently.
 While a part is supported, the quiet curiosity block and any related
 want can offer just the remaining direction. They omit the earlier

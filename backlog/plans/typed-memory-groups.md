@@ -880,3 +880,21 @@ already happened. Qwen's short-budget reaction still imagined a
 smell as present, and its kite response introduced a digital contrast.
 Neither a real quote nor simpler wording guarantees fidelity.
 Focused checks passed 245 tests and eight subtests.
+
+
+### Withdrawing a detail without naming the field
+
+The initial check reproduced four false settlements. A direct denial of
+a previously supplied time or venue still let the next detail finish a
+two-part question, both before and after a delivered ask. Settlement
+now compares the denial against the verified source while it is in hand.
+
+At seed 71, `scripts.curiosity_progress_replay` ran 21 histories
+and `scripts.curiosity_followup_replay` ran 16 with real SQLite,
+local Qwen3 embeddings (0.6B), controlled replies and simulated receipts.
+All matched expectations. The earlier part reopened on the matching
+denial. A different value, different person, question about a possible
+change or explicit confirmation of no change left it alone. A delivered
+ask still expired after one try if incomplete. No free-form model answer
+was graded here. The check is intentionally limited to short, explicit
+restatements. Focused tests passed 165 tests and 17 subtests.
