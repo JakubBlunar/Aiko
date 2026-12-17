@@ -45,11 +45,19 @@ def minutes(label):
     return 60 * hour + int(minute or 0)
 
 
+_RISK_ONLY = re.compile(
+    r"(?:^|[.!]\s+)(?:is there (?:a|any) (?:downside|risk) to|what (?:do I risk by|"
+    r"would I risk by)) (?:reserving|booking|paying)(?: (?:it|for it|a place))? now\?$", re.I,
+)
+
+
 def window_facts(text):
     """Supply facts only if an explicit question links a release cutoff and new information."""
+    risk = _RISK_ONLY.search(text)
     if ("?" not in text or "refund" not in text.lower() or _OTHER_DAY.search(text)
-            or not re.search(r"\b(?:wait\w*|compar\w*|options?|worth|should|better)\b", text, re.I)
-            or not re.search(r"\b(?:sell out|last|limited|taken|someone else)\b", text, re.I)
+            or not risk and not (
+                re.search(r"\b(?:wait\w*|compar\w*|options?|worth|should|better)\b", text, re.I)
+                and re.search(r"\b(?:sell out|last|limited|taken|someone else)\b", text, re.I))
             or re.search(r"\b(?:non|not|partial\w*|fee|penalty|except|unless|no refund|already|"
                          r"won['’]t know|isn['’]t refundable|can['’]t cancel)\b", text, re.I)):
         return ""
@@ -81,6 +89,9 @@ def window_facts(text):
         f"You'll know at {update}, after the refund cutoff at {cutoff}, "
         "so holding a reservation until then puts your payment at risk."
     )
+    if risk:
+        return timeline if direct_comparison(text) and re.search(
+            r"\bfull(?:y refundable| refund)\b", text, re.I) else ""
     return timeline + " Waiting avoids paying up front, but you risk losing the spot."
 
 
@@ -90,7 +101,7 @@ def direct_comparison(text):
             or not re.search(r"\b(costs?|deposit|pay|euros?|dollars?|pounds?)\b|[$€£]", text, re.I)
             or re.search(r"\b(?:free|pay later|no charge|nothing|without paying)\b", text, re.I)):
         return False
-    return bool(re.search(
+    return bool(_RISK_ONLY.search(text) or re.search(
         r"(?:^|[.!]\s+)(?:how (?:do|would) (?:reserving|booking|paying)(?: now)? and waiting "
         r"compare|(?:is there a way to|how (?:can|could) I) keep my options open)\?"
         r"(?:\s+just thinking it through\.)?\s*$", text, re.I))

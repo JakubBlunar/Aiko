@@ -30,3 +30,38 @@ reviews the sources and writes to a disposable hypothesis store.
 
 The worker selection passed 196 tests and 22 subtests, followed by 17
 focused tests and three subtests after the actor check.
+
+
+## 3–8. Questions about a decision or a test
+
+Run `python -m scripts.everyday_continuity_replay` with the same model
+and seeds. Each case seeds an adjacent fictional exchange where needed
+and checks the saved TurnRunner reply in its own SQLite database. Short
+synthetic persona, no production history, retrieval or worker writes.
+The expectations describe what to inspect by hand. Routes distinguish
+a checked comparison from model output. Use `AIKO_REPLAY_GROUP` with
+comma-separated CN IDs for a subset.
+
+3. **CN14.** The first replay suggested spooler maintenance. Both seeds
+   now compare print speeds, avoid reasking a known count and let a
+   request for a poem take over. One comparison after the update used
+   the time the queue cleared instead of the printer change. This tests
+   an invited check, not spontaneous hypothesis delivery.
+4. **CN19.** Originally Aiko saw no downside even after the cutoff.
+   Both early/late pairs now give the right order without claiming the
+   place will sell out. All four are checked replies, zero chat calls.
+5. **CN21.** Both seeds now use the panel or recognize the blocked
+   reading rather than open the case. One adds "front" without support.
+6. **CN22.** Both originally blamed the combination. After keeping the
+   decisive clause with its result, both distinguish a symptom seen
+   only together from one already present with grain alone. No invented cause.
+7. **CN23.** A first guide assumed familiarity with the new route or
+   introduced choreography. Both final pairs make the benefit conditional
+   on unfamiliarity and separate knowing the route from the connection gap.
+   Limited to matching the explicitly named subject of the earlier reason.
+8. **CN24.** Both now distinguish advance and later warnings. One still
+   calls the decision "perfectly logical" and one equates availability
+   with awareness. Timing improved, judgment remains open.
+
+The practical selection passed 150 tests. These are narrow extensions
+of existing comparisons and single-turn guidance, with no background calls.

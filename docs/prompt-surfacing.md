@@ -474,8 +474,12 @@ knowing which applies cannot change that deadline result. A start
 time, ambiguous boundary or mixed unit does not establish a finish.
 See the [feasibility checks](../app/core/conversation/feasibility.py).
 
-When someone asks both whether they chose well and what to change next
-time, [decision hindsight](../app/core/conversation/decision_hindsight.py)
+For a direct question about risking a payment, an explicit full refund
+and known update time can support a cutoff comparison on their own.
+The comparison leaves availability and the choice to the user.
+
+When someone asks whether they chose well, with or without a question
+about next time, [decision hindsight](../app/core/conversation/decision_hindsight.py)
 can keep a clearly dated warning with the evidence available at the time
 or set it aside for the later lesson. The choice may be part of a
 sentence reporting its outcome. A bad outcome alone cannot establish
@@ -488,7 +492,9 @@ activates something. An explicit way to see, read or hear the result
 can be compared with the action to avoid. On an immediate related
 report, Aiko compares the method actually used with the stated effect.
 An observation after a change can leave the original state unknown.
-The user's two turns supply the evidence. No test is run or stored.
+The interference can precede the question when it explicitly refers
+back to the action. A request for one check can also build on two
+possibilities in the previous user turn. No test is run or stored.
 
 For a baseline and two separate trials the [comparison](../app/core/conversation/trial_comparison.py)
 can identify a missing joint trial. When the same pair returns together,
@@ -496,7 +502,8 @@ Aiko can compare that observation with the individual results. If one
 sentence gives different outcomes for the two settings, each outcome
 stays next to its setting. A named combination must match both
 conditions. A result repeated verbatim in a single trial can also
-inform the comparison. It supplies no underlying cause.
+inform the comparison, including in a compact report of all four
+trials with two distinct outcomes. It supplies no underlying cause.
 
 When the user invites alternatives, the [choice reader](../app/core/conversation/alternative.py)
 can use a stated aim and a constraint from this message or the preceding user

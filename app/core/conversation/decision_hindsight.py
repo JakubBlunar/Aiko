@@ -7,7 +7,28 @@ from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.spoken_count import COUNT as _COUNT, count_value as _count_value
 
 
-_THEN = re.compile(r"\b(?:were (?:we|you|i) (?:silly|wrong|right|reasonable|foolish) to|"
+def familiarity_check(previous, current):
+    """Compare the same explicit knowledge gap across two situations."""
+    basis = re.fullmatch(
+        r"(?:last time|before),? ([\w -]{1,50}) helped because (?:I|we) "
+        r"(?:didn['’]t know|did not know|was unfamiliar with|were unfamiliar with) "
+        r"(?:the|that) ([\w-]{3,30})[.!]?", previous, re.I)
+    if not basis:
+        return ""
+    topic = re.escape(basis[2])
+    if re.match(rf"(?:I|we) (?:already )?know (?:the|that|this) {topic}\b", current, re.I):
+        state = ("They already know it. Explain why the earlier benefit does not address "
+                 "the remaining constraint. No speculative fixes.")
+    elif re.match(rf"(?:a |an )?(?:different|new|another) {topic}\b", current, re.I):
+        state = ("They may or may not know the new one. Describe the same benefit "
+                 "conditionally if it is unfamiliar. No other benefits or issues.")
+    else:
+        return ""
+    return ('Return {"quote":"exact current clue","reply":"one short sentence"}. '
+            f"Previous benefit of {basis[1]}: learning the {basis[2]}. " + state)
+
+
+_THEN = re.compile(r"\b(?:(?:were (?:we|you|i)|was i) (?:silly|wrong|right|reasonable|foolish) to|"
                    r"was (?:it|that|our .{1,40} decision) (?:reasonable|silly|a mistake|"
                    r"a bad (?:call|decision)|a good (?:call|decision))|"
                    r"(?:with|given) (?:the same information|what we knew)|knowing what "
@@ -191,6 +212,13 @@ _WARNING = re.compile(
 )
 
 
+_NOTICE = re.compile(
+    r"(?:the|a|an) (?:[\w-]+ )?(?:warning|alert) (?:came|arrived|appeared) "
+    r"(?:only )?(before|after) (?:we|I) (?:chose|decided|committed|booked|paid|"
+    r"bought (?:the|our|my) [\w-]+)\.", re.I,
+)
+
+
 def warning_review(text):
     """Time the one warning relative to a reported choice, never by its message order."""
     if not text or not _THEN.search(text):
@@ -200,21 +228,27 @@ def warning_review(text):
             r"(?:^|[.!] )(?:we|I) (?:took|picked|booked|selected) (?:the|a|an) "
             r"[\w -]{2,45}\b(?:and|but)\b", text, re.I)):
         return ""
+    next_time = re.search(r"\bnext time\b", text, re.I)
     if ("?" not in text
-            or not re.search(r"\bnext time\b", text, re.I)
+            or not next_time and (text.count("?") != 1 or not re.search(
+                r"\bwas I \w+ to [^?]{1,60}\?$", text, re.I))
             or len(re.findall(r"\b(?:warning|alert)s?\b", text, re.I)) != 1
             or re.search(r"\b(?:not|except|unless|never|instead|if|correction|actually|"
                          r"before and after|no longer|mistaken|false)\b", text, re.I)):
         return ""
     for line in re.split(r"(?<=[.!?])\s+", text):
-        match = _WARNING.fullmatch(line)
+        match = _WARNING.fullmatch(line) or _NOTICE.fullmatch(line)
         if not match or len(line) > 102:
             continue
         relation = (
             "Weigh the advance warning as a possible risk at the time, not proof. "
             if match[1].lower() == "before" else
-            "Weigh the original reasons without the warning that came later. "
+            "The warning came too late to inform the decision. "
         )
+        if not next_time:
+            return ('Return {"quote":' + json.dumps(line, ensure_ascii=False)
+                    + ',"reply":"one sentence"}. ' + relation
+                    + "Say what this one fact tells us, without a verdict or speculation.")
         return ('Return {"quote":' + json.dumps(line, ensure_ascii=False)
                 + ',"reply":"two sentences"}. ' + relation
                 + "One check for next time. No claims about time available, cause, "

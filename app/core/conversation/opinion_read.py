@@ -597,12 +597,17 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == PRACTICAL_CHECK_GUIDANCE:
         current = strip_history_age_prefix(latest)
         if practical_check_request(current) == "comparison":
-            contract = (
-                'Return {"quote":"exact current clue","reply":"one sentence answering their '
-                'comparison"}. Name the earlier item and say whether its approach suggests '
-                'a useful check given this clue. A check can be worth trying while the result '
-                'is still unknown. End the sentence there. No tags.'
-            )
+            previous = next((m.get("content") for m in reversed(turns[:-1])
+                             if m.get("role") == "user"), None)
+            contract = decision_hindsight.familiarity_check(
+                strip_history_age_prefix(previous) if isinstance(previous, str) else "", current)
+            if not contract:
+                contract = (
+                    'Return {"quote":"exact current clue","reply":"one sentence answering their '
+                    'comparison"}. Name the earlier item and say whether its approach suggests '
+                    'a useful check given this clue. A check can be worth trying while the result '
+                    'is still unknown. End the sentence there. No tags.'
+                )
         latest = "CURRENT MESSAGE: " + json.dumps(current, ensure_ascii=False)
     variation = guidance == ARGUMENT_GUIDANCE and conditional_variation(
         strip_history_age_prefix(latest))

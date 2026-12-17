@@ -22,10 +22,35 @@ _BOTH = re.compile(r"with (?:both (?:[\w-]+ )?(?:on|open|enabled|active)|"
                    r"(?:both )?([\w-]+) and ([\w-]+) (?:together|on|open|enabled|active))\b", re.I)
 
 
+_FOUR = re.compile(
+    r"(?:the [\w-]+|it) (?:is )?([\w-]+) with neither (?:[\w-]+), "
+    r"([\w-]+) with ([\w-]+) alone, ([\w-]+) with ([\w-]+) alone,? "
+    r"and ([\w-]+) with both\. (?:what (?:does (?:that|this) (?:suggest|tell us|show)|"
+    r"can (?:we|I) (?:infer|conclude))|what['’]s the pattern)\?", re.I,
+)
+
+
 def interaction_contract(text, previous=""):
     """Keep the original single results next to the fourth trial, including shared clauses."""
     if not text or not text.endswith("?") or text.count("?") != 1:
         return ""
+    if compact := _FOUR.fullmatch(text):
+        baseline, first, left, second, right, joint = compact.groups()
+        if left.casefold() == right.casefold() or joint.casefold() == baseline.casefold():
+            return ""
+        outcomes = {baseline.casefold(), joint.casefold()}
+        if not {first.casefold(), second.casefold()} <= outcomes:
+            return ""
+        matches = [name for label, name in ((first, left), (second, right))
+                   if label.casefold() == joint.casefold()]
+        if matches:
+            citation = (first if left in matches else second) + " with " + matches[0] + " alone"
+            pattern = f"{joint} with " + " alone and with ".join(matches) + " alone AND with both"
+        else:
+            citation = joint + " with both"
+            pattern = f"{joint} only with both, {baseline} separately"
+        return ('Return {"quote":' + json.dumps(citation) + ',"reply":"one sentence"}. '
+                f"Simply paraphrase this observation: {pattern}. Stop there. No explanation.")
     asking = _ASK.search(text)
     setup = text if asking else previous
     if not setup or not _ASK.search(setup) or not _OFF.search(setup):

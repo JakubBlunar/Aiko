@@ -11,7 +11,7 @@ GUIDE = (
     "not supply a diagnosis or introduce a new experiment if they just want the result."
 )
 _CHECK = re.compile(
-    r"\b(?:how (?:would|could|should|can) (?:you|I|we) (?:check|tell|measure|test|find out)|"
+    r"\b(?:how (?:do|would|could|should|can) (?:you|I|we) (?:check|tell|measure|test|find out)|"
     r"what (?:would|could|should|can) (?:you|I|we) (?:check|try|measure|test))\b", re.I,
 )
 _CHANGE = re.compile(
@@ -46,11 +46,29 @@ def observation_contract(text, previous=""):
     """Use one stated effect, never the assistant's proposed method as a report."""
     if not text or not text.endswith("?") or text.count("?") != 1:
         return ""
+    if (previous and len(previous) < 280 and re.search(
+            r"\b(?:maybe|perhaps|could be|might be)\b[^.!?]+\bor\b[^.!?]+[.?]$",
+            previous, re.I) and re.search(
+                r"(?:^|[.!] )what(?:['’]s| is) (?:one thing (?:I|we) (?:can|could) check|"
+                r"still worth checking|one (?:check|test) (?:we|I) could do)\?$", text, re.I)):
+        return ('Return {"quote":"copy a few words from the question","reply":"one check"}. '
+                "Consider their two possibilities. Suggest comparing one measurable thing "
+                "before and after that isn't already known. Give only the comparison. "
+                "Stop before interpreting any hypothetical result.")
     choose = _CHECK.search(text)
     if not choose and not (_REPORT.search(text) and _CHECK.search(previous or "")
                            and re.search(r"\b(?:I|we)\b", text, re.I)):
         return ""
     source = text if choose else previous
+    if (choose and previous and not _CHANGE.search(text)
+            and _CHANGE.fullmatch(previous.strip())
+            and re.search(r"\bbefore \w+ing\b", text, re.I)
+            and _overlap(text, previous)):
+        # A separate observation method can arrive on the next turn. Require
+        # the same interfering action and an explicit reference to the prior state.
+        action = previous.split()[0].casefold()
+        if re.search(r"\bbefore " + re.escape(action) + r"\b", text, re.I):
+            source = previous.strip() + " " + text
     if not choose and not _overlap(text, previous):
         return ""
     facts = list(_CHANGE.finditer(source))
@@ -74,8 +92,8 @@ def observation_contract(text, previous=""):
         return (
             'Return {"quote":"a short verbatim excerpt from their latest message",'
             '"reply":"your answer in 1-2 short sentences"}. Respect the stated interference: '
-            + fact + " Suggest only the undisturbed observation they can make. "
-            "Leave the system untouched. No follow-up actions."
+            + fact + " If no way to observe it beforehand is given, say so plainly. "
+            "No invented tools or follow-up actions."
         )
     method, _, reading = text.partition(".")
     if len(method) > 85 or not reading or not _overlap(method, previous):
