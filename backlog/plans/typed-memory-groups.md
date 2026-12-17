@@ -898,3 +898,18 @@ change or explicit confirmation of no change left it alone. A delivered
 ask still expired after one try if incomplete. No free-form model answer
 was graded here. The check is intentionally limited to short, explicit
 restatements. Focused tests passed 165 tests and 17 subtests.
+
+
+### A bare unknown after a speculative question
+
+`PREMISE_TRIAL=response` runs normal turns without a cue. In six paired
+histories per model, seed 71, local DeepSeek Q6K and Qwen 3.5 9B
+initially inferred distress, a musical performance or a reading from
+unsupported questions. A prompt-only version even interpreted uncertainty
+as a soft refusal. The final acknowledgment reading omitted the preceding
+question for the decision only. All six bare unknowns across both models
+left the guess open in a single call. Qwen leaned on similar reassurance.
+The six controls bypassed the reading, including two new stories and
+explicit answers. DeepSeek still challenged a bicycle clarification with
+a legal interpretation and offered to attend a reading. Those need
+separate attention. Focused checks passed 250 tests and eight subtests.

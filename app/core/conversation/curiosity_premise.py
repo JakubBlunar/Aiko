@@ -26,6 +26,36 @@ _INVITATION = re.compile(
     r"(?: (?:about|for|on))? ([\w,'’ -]{2,90})\?", re.I)
 
 
+UNKNOWN = (
+    "They don't have an answer to a detail you asked about. Acknowledge that "
+    "lightly in a few words. Neither yes nor no follows. Your question supplies "
+    "no facts. Leave the answer and how they feel open. Give them room to move on "
+    "without a follow-up, interpretation, commitment or plan."
+)
+ACKNOWLEDGE = (
+    'Return {"reply":"your short acknowledgment"}. You asked about one detail. '
+    'They simply do not know. Take that at face value. Give them space in a '
+    'few casual words. Leave out interpretations, promises and questions. Plain text only.'
+)
+_UNKNOWN = re.compile(
+    r"(?:(?:honestly|sorry|well)[, ]+)?(?:(?:I )?(?:don['’]?t|do not) (?:really )?know|"
+    r"(?:I(?:['’]m| am) )?not (?:really )?sure|(?:I have )?no (?:idea|clue)|"
+    r"I (?:couldn['’]t|can['’]t) (?:say|tell))(?: yet| either)?[.!…]*", re.I)
+
+
+def unanswered(text, previous):
+    """Keep a whole unanswered turn apart from new information or a pivot."""
+    return bool(previous and re.fullmatch(r"[^.!?\n]{2,240}\?", previous.strip())
+                and _UNKNOWN.fullmatch((text or "").strip()))
+
+
+def acknowledgment(result):
+    line = _spoken_line(result.get("reply")) if isinstance(result, dict) else ""
+    if "?" in line or line.casefold() in ACKNOWLEDGE.casefold():
+        return ""
+    return line
+
+
 def invited(text, block):
     """Only take this reading for a matching direction that survived cue admission."""
     match = _INVITATION.fullmatch((text or "").strip())

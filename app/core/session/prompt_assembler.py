@@ -4141,6 +4141,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     provider_ms.failed("nickname_style", exc)
         reply_guidance_slot = len(system_parts)
         prompt_history = history_msgs
+        if (current_reply_guidance == CURRENT_REPLY_GUIDANCE and previous_user
+                and curiosity_premise.unanswered(user_text, prior_assistant)):
+            current_reply_guidance = curiosity_premise.UNKNOWN
         if current_reply_guidance:
             if conversation_situation_block.startswith(OTHER_COMPARISON_HEADER):
                 current_reply_guidance = (

@@ -418,6 +418,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'No guesses about who helped.'),
                      CLUE_GUIDANCE: CLUE_CONTRACT,
                      curiosity_premise.INVITED: curiosity_premise.ASK,
+                     curiosity_premise.UNKNOWN: curiosity_premise.ACKNOWLEDGE,
                      personal_association.GUIDANCE: personal_association.CONTRACT,
                      personal_association.OBSERVATION: personal_association.OBSERVATION_CONTRACT,
                      independent_association.GUIDE: independent_association.CONTRACT,
@@ -1163,6 +1164,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == curiosity_premise.INVITED:
         # A previous speculative question is not evidence for the next one.
         context_turns = [m for m in context_turns if m["role"] == "user"]
+    if guidance == curiosity_premise.UNKNOWN:
+        # A bare "I don't know" confirms no part of the preceding question.
+        if context_turns and context_turns[-1]["role"] == "assistant":
+            context_turns = context_turns[:-1]
     if guidance == CLUE_GUIDANCE:
         clue_questions, clue_news, clue_list = clue_input(latest, before + after)
         if not clue_questions:
@@ -1303,6 +1308,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         result = contribution_source(result, contract, sources)
         if ungrounded_limit(result, sources):
             return "I don't have a suggestion I'm sure would respect that limit."
+    if guidance == curiosity_premise.UNKNOWN:
+        return curiosity_premise.acknowledgment(result)
     if guidance == curiosity_premise.INVITED:
         return curiosity_premise.invited_reply(
             result, [strip_history_age_prefix(m["content"]) for m in context_turns

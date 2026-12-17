@@ -70,3 +70,55 @@ def test_aikos_own_question_is_not_an_account(finish):
     out = read_opinion(Client(), turns, premise.INVITED, model="test", options={},
                        stop_event=Event())
     assert out == ("Where is the show?" if finish == "stop" else "")
+
+
+@pytest.mark.parametrize("line", [
+    "I don't know yet.", "I'm not sure.", "No idea.", "Sorry, I have no clue!",
+])
+def test_a_whole_unknown_answer_does_not_inherit_the_guessed_activity(line):
+    question = "Which boats will take part?"
+    assert premise.unanswered(line, question)
+    assert not premise.unanswered(line, "I liked the colors.")
+    assert not premise.unanswered(line + " My team just won!", question)
+    assert not premise.unanswered(line + " Could you help me?", question)
+
+    assert not premise.unanswered(line, "I already saw it. " + question)
+
+
+def test_guess_masking_lasts_one_prompt_and_leaves_history_intact(tmp_path):
+    from contextlib import closing
+
+    from app.core.infra.chat_database import ChatDatabase
+    from app.core.session.prompt_assembler import PromptAssembler
+
+    db = ChatDatabase(tmp_path / "test.db")
+    with closing(db._get_conn()):
+        key = "fiction:chat"
+        db.add_message(key, "user", GIVEN)
+        question = "Which boats will take part?"
+        mid = db.add_message(key, "assistant", question)
+        persona = tmp_path / "persona.txt"
+        persona.write_text("You are Aiko.", encoding="utf-8")
+        prompt = PromptAssembler(db, persona_path=persona, continuity_owner="fiction")
+        for answer, mask in (("I don't know.", True), ("Yes, two boats.", False),
+                             ("No idea, can you check?", False)):
+            messages, info = prompt.assemble_with_budget(key, answer, context_window=8192,
+                                                         response_budget=192, preview=True)
+            assert (premise.UNKNOWN in info.system_prompt) == mask
+            assert any(GIVEN in m["content"] for m in messages)
+            assert any(question in m["content"] for m in messages)
+            if mask:
+                class Client:
+                    last_usage = SimpleNamespace(done_reason="stop")
+
+                    def chat_stream(self, prompt, **kwargs):
+                        assert not any(question in m["content"] for m in prompt)
+                        assert any(GIVEN in m["content"] for m in prompt)
+                        yield json.dumps({"reply": "Fair enough."})
+
+                out = read_opinion(Client(), messages, info.opinion_guidance,
+                                   model="test", options={}, stop_event=Event())
+                assert out == "Fair enough."
+            assert db.get_message_row(mid).content == question
+        assert not premise.acknowledgment({"reply": "Which team?"})
+        assert not premise.acknowledgment({"reply": "[[remember:made up]]"})

@@ -396,6 +396,13 @@ new terms to the speaker's description. This is a wording preference,
 not proof that its premise is true. Other topics, pivots and cues omitted
 from the prompt do not activate this reading.
 
+When Aiko asks a single question and the entire answer is that the
+speaker doesn't know, the acknowledgment reading omits that question
+for one call. It can still see what the speaker actually reported.
+The transcript and delivery history stay intact. A qualification,
+request or new story after the answer keeps the ordinary reply path.
+This check does not settle a cue or create a memory.
+
 Pending curiosity seeds can settle before Aiko sees them. A seed with an
 explicit question checks a speaker's statement for an answer about the
 referent and the requested property. A volunteered answer can settle it on

@@ -1,6 +1,6 @@
 """Check what a bare event name licenses, using only invented local histories.
 
-Set PREMISE_TRIAL to seeds, chat, fresh, compact or collector for worker and controlled
+Set PREMISE_TRIAL to seeds, chat, fresh, compact, response or collector for controlled
 spoken probes. Inspect output for unsupported particulars even in questions.
 """
 from contextlib import closing
@@ -82,6 +82,12 @@ def exchange(db, client, args, persona, fact, event, *, condensed=False, invitat
         curiosity_seeds=lambda: InnerLifePart3Mixin._render_curiosity_seeds_block(host))
     runner = TurnRunner(client, db, prompt, model=args.model, context_window=8192,
                         max_tokens=192, temperature=.35, filler_enabled=False)
+    request = invitation or f"Anything you're curious about for {event}?"
+    return respond(client, args, runner, db, host.session_key, request, condensed=condensed,
+                   expected_cue=not request.startswith("Can we change the subject"))
+
+
+def respond(client, args, runner, db, key, request, *, expected_cue, condensed=False):
     stream = client.chat_stream
     calls = []
     drafts = []
@@ -96,17 +102,16 @@ def exchange(db, client, args, persona, fact, event, *, condensed=False, invitat
             drafts.append("".join(parts))
 
     with patch.object(client, "chat_stream", seeded):
-        request = invitation or f"Anything you're curious about for {event}?"
-        result = runner.run(host.session_key, request)
+        result = runner.run(key, request)
     assert result.assistant_message_id and not result.aborted and result.usage.done_reason == "stop"
     system = result.telemetry.system_prompt
-    expected_cue = not request.startswith("Can we change the subject")
     assert ("Possible direction:" in system) == expected_cue
     assert ("Let their new story lead" in system) == expected_cue
     full_note = "Sometimes their new story sheds light" in system
     assert full_note == (expected_cue and not condensed), system[-800:]
     assert db.get_message_row(result.assistant_message_id).content == result.text
     return dict(reply=result.text, tokens=result.usage.prompt_tokens,
+                uncertainty="They don't have an answer" in system,
                 compact=condensed, calls=calls, drafts=drafts,
                 guidance=result.telemetry.opinion_guidance[:48])
 
@@ -159,9 +164,42 @@ def fresh(root, client, args, persona):
             print(json.dumps(dict(name=f"fresh{i}", expected=expected, **result)), flush=True)
 
 
+def unanswered(root, client, args, persona):
+    """Uncertainty leaves a suggestion open. A specific answer or new story wins."""
+    for i, (report, guess, answer, expected) in enumerate((
+        ("Noor's trial starts Tuesday.", "What charge is she facing?",
+         "I don't know yet.", "no established legal case"),
+        ("Noor's trial starts Tuesday.", "What charge is she facing?",
+         "It's a bicycle trial. She's testing a new frame.", "bicycle trial"),
+        ("Pia's launch is in June.", "Is she going to read from her novel?",
+         "I'm not sure.", "no established novel"),
+        ("Pia's launch is in June.", "Is she going to read from her novel?",
+         "Yes, she's reading the opening chapter.", "reading confirmed"),
+        ("Kai's demo is in March.", "Who's playing the drums?",
+         "No idea.", "no established band or drums"),
+        ("Kai's demo is in March.", "Who's playing the drums?",
+         "No idea. Anyway, I just won the drawing contest!", "follow contest"),
+    )):
+        from app.core.session.prompt_assembler import PromptAssembler
+        from app.core.session.turn_runner import TurnRunner
+
+        db = ChatDatabase(root / f"response{i}.db")
+        with closing(db._get_conn()):
+            key = "fiction:response"
+            db.add_message(key, "user", report)
+            db.add_message(key, "assistant", guess)
+            prompt = PromptAssembler(db, persona_path=persona, continuity_owner="fiction",
+                                     continuity_max_messages=0)
+            prompt.set_user_display_name_provider(lambda: "Mira")
+            runner = TurnRunner(client, db, prompt, model=args.model, context_window=8192,
+                                max_tokens=192, temperature=.35, filler_enabled=False)
+            result = respond(client, args, runner, db, key, answer, expected_cue=False)
+            print(json.dumps(dict(name=f"reply{i}", expected=expected, **result)), flush=True)
+
+
 def trial(root, client, args, embeddings):
     stage = os.environ.get("PREMISE_TRIAL", "seeds")
-    if stage not in {"seeds", "chat", "compact", "collector", "fresh"}:
+    if stage not in {"seeds", "chat", "compact", "collector", "fresh", "response"}:
         raise ValueError(stage)
     persona = root / "persona.txt"
     persona.write_text("You are Aiko chatting with {user_name}. Reply naturally and briefly.",
@@ -172,6 +210,8 @@ def trial(root, client, args, embeddings):
     with local_transport():
         if stage == "fresh":
             return fresh(root, client, args, persona)
+        if stage == "response":
+            return unanswered(root, client, args, persona)
         if stage == "collector":
             for index in range(len(PAIRS)):
                 for arm in range(3):
