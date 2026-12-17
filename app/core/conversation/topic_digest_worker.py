@@ -58,7 +58,9 @@ from app.core.proactive.idle_worker import WorkSignal, pressure_from_count
 from app.core.proactive.topic_match import content_words
 from app.core.session.session_text_utils import resolve_user_name
 from app.core.infra import timephrase
-from app.core.conversation.topic_digest_sources import capture_sources, digest_relations_current
+from app.core.conversation.topic_digest_sources import (
+    capture_sources, digest_relations_current, draft_recallable,
+)
 
 if TYPE_CHECKING:
     from app.core.conversation.topic_graph import TopicGraph
@@ -521,14 +523,7 @@ class TopicDigestWorker:
             previous = self._memory_store.get(existing_id)
             if previous is not None and bool(getattr(previous, "pinned", False)):
                 existing_id = None  # Keep curated wording; make a new derived summary instead.
-        try:
-            embedding = self._embedder.embed(digest_text)
-        except Exception:
-            log.warning("topic_digest embed failed", exc_info=True)
-            return None
         sources = sources or self._sources(cluster)
-        if self._sources(cluster).fingerprint != sources.fingerprint:
-            return None
         member_ids = sources.ids
         metadata = {
             "cluster_representative_id": int(cluster.representative_id),
@@ -541,6 +536,17 @@ class TopicDigestWorker:
             "input_member_count": sources.member_count,
             "summary_claims": summary_receipt,
         }
+        if not draft_recallable(digest_text, metadata, self._memory_store, self._clock()):
+            return None
+        try:
+            embedding = self._embedder.embed(digest_text)
+        except Exception:
+            log.warning("topic_digest embed failed", exc_info=True)
+            return None
+        if (self._cancel_event.is_set()
+                or self._sources(cluster).fingerprint != sources.fingerprint
+                or not draft_recallable(digest_text, metadata, self._memory_store, self._clock())):
+            return None
         # Refresh the existing row in place when we have one (keeps the same
         # memory id so the cluster→digest map and Memory-tab row are stable);
         # otherwise insert a fresh long_term row, skipping dedupe (a digest

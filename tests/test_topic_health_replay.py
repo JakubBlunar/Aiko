@@ -25,3 +25,33 @@ def test_expired_evidence_cannot_drive_idle_demand(tmp_path):
         assert worker.run()["written"] == client.calls == 0
         now = timephrase.utcnow()
         assert worker.demand(now=now, last_run_at=now).pressure == 0
+
+
+def test_partial_draft_or_expiry_during_embedding_cannot_replace_a_summary(tmp_path):
+    from unittest.mock import Mock, patch
+
+    client = _FakeOllama("Mira painted a moth on the lantern.")
+    with history(tmp_path / "draft.db", client, "fake") as (worker, cluster, store, _):
+        sources = worker._sources(cluster)
+        clean = worker._call_llm(sources)
+        assert clean
+        broken = dict(clean, claims=[*clean["claims"], dict(clean["claims"][0], source_ids=[999])])
+        embed = Mock(wraps=worker._embedder.embed)
+        worker._embedder.embed = embed
+        with patch.object(worker, "_call_llm", return_value=broken):
+            assert worker.run()["written"] == 0
+            assert not embed.called
+        assert worker._write_digest(cluster, clean["text"], None, sources=sources,
+                                    summary_receipt=clean)
+        before = timephrase.utcnow()
+        worker._clock = lambda: before
+        clean["valid_until"] = (before + timedelta(seconds=1)).isoformat()
+
+        def advance(words):
+            worker._clock = lambda: before + timedelta(seconds=2)
+            return embed(words)
+
+        worker._embedder.embed = advance
+        assert not worker._write_digest(cluster, clean["text"], None, sources=sources,
+                                        summary_receipt=clean)
+        assert embed.call_count == 2

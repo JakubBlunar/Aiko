@@ -186,7 +186,13 @@ _PERSONAL_HISTORY = re.compile(
 _GENERAL_ACCOUNT = re.compile(r"\b(?:in general|generally speaking)\b", re.I)
 
 
-def current_digest_text(memory, store, now, *, source_allowed=None, query=""):
+def draft_recallable(content, metadata, store, now):
+    """New summaries must survive the same projection as a retrieved row, in full."""
+    candidate = SimpleNamespace(kind="topic_digest", content=content, metadata=metadata)
+    return bool(current_digest_text(candidate, store, now, require_all=True))
+
+
+def current_digest_text(memory, store, now, *, source_allowed=None, query="", require_all=False):
     """Project complete, currently supported clauses from the canonical receipt."""
     if getattr(memory, "kind", None) != "topic_digest" or not eligible(memory):
         return None
@@ -257,6 +263,8 @@ def current_digest_text(memory, store, now, *, source_allowed=None, query=""):
         if length + len(line) <= 1200:
             lines.append(line)
             length += len(line) + 1
+    if require_all and (len(supported) != len(claims) or len(lines) != len(claims)):
+        return None
     return "\n".join(lines) or None
 
 

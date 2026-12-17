@@ -13,3 +13,11 @@ observation about a painted moth in the saved and recalled summary. The
 expired representative was absent from the model input. With only two
 usable sources left, generation was skipped. The managed tests also
 check the earlier clock, fingerprint change, archival membership and demand.
+
+
+## 2. Validation at publication
+
+The lantern pair also passed at seed 127. A controlled worker replay
+rejected a partly unsupported draft before embedding and declined a
+previously valid draft when the clock crossed its deadline during
+embedding. 138 tests and 22 subtests passed.
